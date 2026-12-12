@@ -1,0 +1,27 @@
+name: recursive_reasoning.transformers_baseline_q0@Model_ACTV2
+loss:
+  name: losses@ACTLossHead
+  loss_type: stablemax_cross_entropy
+
+halt_exploration_prob: 0.1
+halt_max_steps: 16
+act_enabled: True  # train-time Q-halt early stopping when halt_max_steps>1 (declared for bare CLI overrides)
+act_inference: False  # eval-time Q-halt early stopping when halt_max_steps>1 (False runs all halt_max_steps)
+no_ACT_continue: True  # halt on q_halt_logits > 0 (TRM rule) instead of q_halt_logits > q_continue_logits
+
+H_cycles: 1  # kept for compatibility
+H_layers: 8
+
+# Weight-tied loop of the H_layers stack inside one forward pass.
+loops: 1  # 1 = single-pass stack; e.g. 21 with H_layers=2 -> C=42 block applications
+loop_input_injection: True  # re-add input embeddings at every loop (False: only at loop 0)
+loop_input_injection_skip_period: 0  # 0 = off (inject every loop); p>=2 skips loops i%p==p-1
+loop_grad_cycles: 0  # 0 = full backprop through all loops; n>0 = no_grad for first loops-n loops
+
+hidden_size: 512
+num_heads: 12
+expansion: 4
+
+puzzle_emb_ndim: ${.hidden_size}
+
+pos_encodings: rope
