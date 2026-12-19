@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import project_dir, run_cmd, run_hook, running_workers  # noqa: E402
 
 LIMIT = 6000
+STATE_MAX_BYTES = 15360
 STATE_REL = "lab/11_governance/11_lab-root/STATE.md"
 STATUSES = ["needs-decisions", "ready-for-resume", "in-progress", "commit-pending", "DONE"]
 POINTER = "전체 맥락: STATE.md §6이 가리키는 문서 1개만 더 읽는다. 이 brief는 요약이지 근거가 아니다."
@@ -54,6 +55,8 @@ def freshness(root, text):
                 break
             except ValueError:
                 continue
+    if os.path.getsize(p) > STATE_MAX_BYTES:
+        flag += " OVER(>15KB)"
     return "STATE.md: updated=%s size=%.1fKB%s" % (upd or "n/a", kb, flag)
 
 

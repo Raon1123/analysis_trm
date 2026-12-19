@@ -232,6 +232,14 @@ def test_session_brief(tmp_path):
     assert "source=compact" in brief(tmp_path, "compact")
 
 
+def test_session_brief_over_flag(tmp_path):
+    assert "OVER" not in brief(make_project(tmp_path))
+    big = tmp_path / "big"
+    big.mkdir()
+    b = brief(make_project(big, STATE + "x" * 15400))
+    assert "OVER(>15KB)" in b
+
+
 def test_session_brief_missing_state_and_queue(tmp_path):
     b = brief(tmp_path)
     assert "STATE.md: n/a" in b and "jobs=n/a" in b
