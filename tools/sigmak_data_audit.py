@@ -227,6 +227,13 @@ def main(argv: list[str] | None = None) -> int:
     rr = [c for c in report["cross_k_train_train"] if c["train_train_overlap"]]
     print(f"cross-k train∩train nonzero pairs: {len(rr)}/{len(report['cross_k_train_train'])}")
 
+    # Print the integrity list before the --json write so a failed write (exit 3)
+    # cannot hide it; exit codes are unchanged.
+    if report["integrity_errors"]:
+        print("INTEGRITY ERRORS:", file=sys.stderr)
+        for e in report["integrity_errors"]:
+            print(f"  {e}", file=sys.stderr)
+
     if a.json:
         try:
             a.json.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
@@ -235,9 +242,6 @@ def main(argv: list[str] | None = None) -> int:
             return 3
 
     if report["integrity_errors"]:
-        print("INTEGRITY ERRORS:", file=sys.stderr)
-        for e in report["integrity_errors"]:
-            print(f"  {e}", file=sys.stderr)
         return 1
     if a.fail_on_cross_k and report["cross_k_overlap_total"]:
         print("cross-k overlap present (--fail-on-cross-k)", file=sys.stderr)
