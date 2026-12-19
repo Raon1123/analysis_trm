@@ -10,6 +10,11 @@ import pytest
 
 from tools.api_batch import cli, exaone, ops
 
+
+def _cli_main(*a, **k):
+    return cli.main(*a, _test_overrides=True, **k)   # --deny-file/--lab-root are tests-only (B1)
+
+
 _REAL_SLEEP, _REAL_CLOCK = exaone._sleep, exaone._clock     # captured before the autouse fixture replaces _sleep
 from tools.api_batch.common import Halt, canon_json, est_tokens, sha256_text
 from tools.api_batch.ledger import Ledger
@@ -770,7 +775,7 @@ def test_probe_send_failure_recorded(env, tmp_path):
 
 # ------------------------------------------------------------------ CLI
 def _cli(env, *args, client=None):
-    return cli.main(["--batch-root", str(env.root), "--lab-root", str(env.lab),
+    return _cli_main(["--batch-root", str(env.root), "--lab-root", str(env.lab),
                      *sum([["--deny-file", str(f)] for f in env.deny_files], []), *args], client=client)
 
 

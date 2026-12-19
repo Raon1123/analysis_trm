@@ -143,5 +143,5 @@ def test_cli_scan_lane_flag(env, capsys):
     for f in env.deny_files:
         base += ["--deny-file", str(f)]
     p = str(env.lab / RELP)
-    assert cli.main([*base, "scan", "--verify-only", p]) == 1
-    assert cli.main([*base, "scan", "--verify-only", "--lane", "seat-doclint", p]) == 0
+    assert cli.main([*base, "scan", "--verify-only", p], _test_overrides=True) == 1
+    assert cli.main([*base, "scan", "--verify-only", "--lane", "seat-doclint", p], _test_overrides=True) == 0

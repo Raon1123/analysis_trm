@@ -160,7 +160,7 @@ def test_deny_absent_halts_probe_plan_through_cli(tmp_path, lab):
     bd.mkdir(parents=True)
     (bd / "spec.yaml").write_text("name: x\nuse: probe\nbudget: {cap_usd_hard_worst: 0.5}\nprobe_requests:\n"
                                   "  - {id: probe-haiku-s1, model: claude-haiku-5-5, effort: low, max_tokens: 1024, var: p0_haiku_short.txt}\n")
-    rc = cli.main(["--batch-root", str(tmp_path / "root"), "--lab-root", str(lab), "--deny-file", str(tmp_path / "nope.yaml"), "plan", str(bd)])
+    rc = cli.main(["--batch-root", str(tmp_path / "root"), "--lab-root", str(lab), "--deny-file", str(tmp_path / "nope.yaml"), "plan", str(bd)], _test_overrides=True)
     assert rc == 3
     assert sorted(p.name for p in bd.iterdir()) == ["spec.yaml"] and Ledger(tmp_path / "root" / "ledger.jsonl").rows() == []
     with pytest.raises(Halt):

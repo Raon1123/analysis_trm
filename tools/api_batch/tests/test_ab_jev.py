@@ -10,6 +10,11 @@ from tools.api_batch.common import Halt
 from tools.api_batch.ledger import Ledger
 from tools.api_batch.pack import PackBuilder
 
+
+def _cli_main(*a, **k):
+    return cli.main(*a, _test_overrides=True, **k)   # --deny-file/--lab-root are tests-only (B1)
+
+
 HEAD = """name: jev-test
 model: jev-1.14.0
 items:
@@ -373,7 +378,7 @@ def test_budget_halt_mid_run(env, monkeypatch):
 
 # ------------------------------------------------------------------ CLI / approve / isolation
 def _cli(env, *args, client=None):
-    return cli.main(["--batch-root", str(env.root), "--lab-root", str(env.lab),
+    return _cli_main(["--batch-root", str(env.root), "--lab-root", str(env.lab),
                      *sum([["--deny-file", str(f)] for f in env.deny_files], []), *args], client=client)
 
 

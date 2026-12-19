@@ -298,7 +298,7 @@ def test_offline_end_to_end_rehearsal(env):
     assert d["n_requests"] == 4
     ops.approve(env.bd, 100.0, env.led, env={})                                         # scratch ledger, test-only
     fake = FakeClient()
-    ops.submit(env.bd, env.led, fake)
+    ops.submit(env.bd, env.led, fake, builder=env.builder)
     rows = [json.loads(ln) for ln in (env.bd / "manifest.jsonl").read_text().splitlines()]
     texts, bad_cid, drift_cid = {}, None, None
     for r in rows:
@@ -432,7 +432,7 @@ def test_rerun_ids_from_postcheck_excludes_accepted(env, tmp_path):
     plan(env)
     ops.approve(env.bd, 100.0, env.led, env={})
     fake = FakeClient()
-    ops.submit(env.bd, env.led, fake)
+    ops.submit(env.bd, env.led, fake, builder=env.builder)
     rows = [json.loads(ln) for ln in (env.bd / "manifest.jsonl").read_text().splitlines()]
     texts = {}
     for r in rows:
@@ -605,7 +605,7 @@ def collect_all(env, mutate=None, outcomes=None):
     plan(env)
     ops.approve(env.bd, 100.0, env.led, env={})
     fake = FakeClient()
-    ops.submit(env.bd, env.led, fake)
+    ops.submit(env.bd, env.led, fake, builder=env.builder)
     rows = [json.loads(ln) for ln in (env.bd / "manifest.jsonl").read_text().splitlines()]
     texts = {}
     for r in rows:
@@ -698,7 +698,7 @@ def test_plan_refuses_inflight_batch_dir_and_collected_raw(env):
     plan(env)
     ops.approve(env.bd, 100.0, env.led, env={})
     fake = FakeClient()
-    ops.submit(env.bd, env.led, fake)
+    ops.submit(env.bd, env.led, fake, builder=env.builder)
     before = (env.bd / "manifest.jsonl").read_bytes()
     with pytest.raises(Halt, match="not yet collected"):
         plan(env)                                                                     # submitted, not collected: refuse
@@ -831,7 +831,7 @@ def test_fail_closed_without_a_ledger(env):
 def test_plan_guard_resolves_relative_batch_dir_from_another_cwd(env, monkeypatch):
     plan(env)
     ops.approve(env.bd, 100.0, env.led, env={})
-    ops.submit(env.bd, env.led, FakeClient())
+    ops.submit(env.bd, env.led, FakeClient(), builder=env.builder)
     other = env.root
     monkeypatch.chdir(other)
     rel = Path("11_batches/2026-11-10_rc")

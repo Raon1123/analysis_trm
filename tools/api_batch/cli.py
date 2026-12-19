@@ -65,9 +65,9 @@ def _real_client():
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="api-batch", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--batch-root", type=Path, default=DEFAULT_BATCH_ROOT)
-    ap.add_argument("--lab-root", type=Path, default=LAB_ROOT, help="L1 root for lab/ sources (tests)")
+    ap.add_argument("--lab-root", type=Path, default=LAB_ROOT, help="TESTS ONLY: refused unless main(_test_overrides=True); live runs always use the repo lab/")
     ap.add_argument("--ledger", type=Path, default=None, help="default: <batch-root>/ledger.jsonl")
-    ap.add_argument("--deny-file", dest="deny_files", action="append", default=None, help="override the deny source file list (repeatable; tests)")
+    ap.add_argument("--deny-file", dest="deny_files", action="append", default=None, help="TESTS ONLY: refused unless main(_test_overrides=True); live runs always use WITHHELD_RUNS.yaml + API_BATCH_DENY.yaml")
     sp = ap.add_subparsers(dest="cmd", required=True)
     n = sp.add_parser("new"); n.add_argument("slug"); n.add_argument("--use", default="U3")
     for c in ("plan", "submit", "status", "cancel", "probe-sync"):
@@ -105,13 +105,19 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def main(argv=None, client=None, runner=None) -> int:
+def main(argv=None, client=None, runner=None, *, _test_overrides: bool = False) -> int:
     try:
         check_tools_path()
     except Halt as e:
         print(f"api-batch: {e}", file=sys.stderr)
         return 2
     a = build_parser().parse_args(argv)
+    if not _test_overrides and (a.deny_files or Path(a.lab_root) != LAB_ROOT):
+        # B1: the deny sources and the lab root are not user-selectable on the command line. Only a test harness
+        # that calls main(..., _test_overrides=True) in-process may replace them (the module entry never does).
+        print("api-batch: HALT: --deny-file / --lab-root are tests-only and refused here; "
+              "the deny sources are always WITHHELD_RUNS.yaml + API_BATCH_DENY.yaml under the repo lab/", file=sys.stderr)
+        return 3
     ledger = Ledger(a.ledger or (a.batch_root / "ledger.jsonl"))
     try:
         if a.cmd == "approve":
@@ -245,13 +251,13 @@ def main(argv=None, client=None, runner=None) -> int:
         elif a.cmd in ("submit", "status", "cancel", "collect", "probe-sync"):
             cl = client or (None if (a.cmd == "collect" and a.offline) else _real_client())
             if a.cmd == "submit":
-                print(ops.submit(a.batch_dir, ledger, cl, recover=a.recover)["batch_id"])
+                print(ops.submit(a.batch_dir, ledger, cl, builder=_builder(a, a.batch_dir), recover=a.recover)["batch_id"])
             elif a.cmd == "status":
                 print(ops.status(a.batch_dir, ledger, cl))
             elif a.cmd == "cancel":
                 print(ops.cancel(a.batch_dir, ledger, cl))
             elif a.cmd == "probe-sync":
-                print(len(ops.probe_sync(a.batch_dir, ledger, cl, a.ids)), "sent")
+                print(len(ops.probe_sync(a.batch_dir, ledger, cl, a.ids, builder=_builder(a, a.batch_dir))), "sent")
             else:
                 print(ops.collect(a.batch_dir, ledger, cl, a.batch_root, _builder(a, a.batch_dir),
                                   offline=a.offline, delete=not a.keep_server_copy))

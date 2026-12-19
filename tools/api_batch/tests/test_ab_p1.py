@@ -87,7 +87,7 @@ def test_batch_path_end_to_end_with_quote_checks(env):
     d = ops.plan(env.bd, env.builder, env.led)
     ops.approve(env.bd, 1.30, env.led, env={})
     fake = FakeClient(seed=3)
-    bid = ops.submit(env.bd, env.led, fake)["batch_id"]
+    bid = ops.submit(env.bd, env.led, fake, builder=env.builder)["batch_id"]
     cids = sorted(json.loads(ln)["custom_id"] for ln in (env.bd / "manifest.jsonl").read_text().splitlines())
     f = lambda q: json.dumps({"findings": [{"category": "x", "severity": "low", "location": "l", "quote_source": "RESULTS", "quote": q,
                                             "description": "d", "suggested_fix": "s"}]})
@@ -104,6 +104,6 @@ def test_batch_path_end_to_end_with_quote_checks(env):
 
 def test_doclint_batch_plan_via_cli(env, deny_files):
     argv = ["--batch-root", str(env.root), "--lab-root", str(env.lab), *sum((["--deny-file", str(f)] for f in deny_files), [])]
-    assert cli.main([*argv, "plan", str(env.bd)]) == 0
+    assert cli.main([*argv, "plan", str(env.bd)], _test_overrides=True) == 0
     (env.lab / "23_reports/RESULTS.md").write_text("EXP 013 leaked", encoding="utf-8")
-    assert cli.main([*argv, "plan", str(env.bd)]) == 3
+    assert cli.main([*argv, "plan", str(env.bd)], _test_overrides=True) == 3

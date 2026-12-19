@@ -103,14 +103,14 @@ def test_doclint_sync_flags_exposure_incident(builder, led, inputs):
 
 def test_scan_cli_exit_codes(deny_files, tmp_path, inputs, lab):
     argv = ["--batch-root", str(tmp_path / "b"), "--lab-root", str(lab), *sum((["--deny-file", str(f)] for f in deny_files), [])]
-    assert cli.main([*argv, "scan", "--verify-only", str(inputs[0])]) == 0
+    assert cli.main([*argv, "scan", "--verify-only", str(inputs[0])], _test_overrides=True) == 0
     bad = lab / "bad.md"
     bad.write_text("EXP 013 results")
-    assert cli.main([*argv, "scan", "--verify-only", str(bad)]) == 1
+    assert cli.main([*argv, "scan", "--verify-only", str(bad)], _test_overrides=True) == 1
     rows = Ledger(tmp_path / "b" / "ledger.jsonl").rows("scanned")
     assert [r["exit_code"] for r in rows] == [0, 1]
     # deny source absent -> halt (rc 3), no scanned row
-    assert cli.main(["--batch-root", str(tmp_path / "b"), "--lab-root", str(lab), "--deny-file", str(tmp_path / "nope.yaml"), "scan", "--verify-only", str(bad)]) == 3
+    assert cli.main(["--batch-root", str(tmp_path / "b"), "--lab-root", str(lab), "--deny-file", str(tmp_path / "nope.yaml"), "scan", "--verify-only", str(bad)], _test_overrides=True) == 3
     assert len(Ledger(tmp_path / "b" / "ledger.jsonl").rows("scanned")) == 2
 
 
