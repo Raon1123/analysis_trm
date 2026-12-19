@@ -100,6 +100,25 @@ def _images(params: dict) -> list[dict]:
     return out
 
 
+def check_thinking_params(params: dict, where: str = "") -> None:
+    """Plan-time guard: reject params that return HTTP 400 on the current models (fable-5-2, opus-5-5,
+    sonnet-5-5): thinking {"type": "disabled"}, any thinking.budget_tokens, and a forced tool_choice
+    (type "any" or "tool"). thinking {"type": "adaptive"} (what doc_lint uses), absent thinking and
+    tool_choice auto/none stay legal."""
+    pre = f"{where}: " if where else ""
+    th = params.get("thinking")
+    if th is not None:
+        if not isinstance(th, dict):
+            raise ManifestError(f"{pre}thinking must be an object")
+        if th.get("type") == "disabled":
+            raise ManifestError(f"{pre}thinking type 'disabled' is rejected (HTTP 400) by the current models")
+        if "budget_tokens" in th:
+            raise ManifestError(f"{pre}thinking.budget_tokens is rejected (HTTP 400) by the current models")
+    tc = params.get("tool_choice")
+    if isinstance(tc, dict) and tc.get("type") in {"any", "tool"}:
+        raise ManifestError(f"{pre}forced tool_choice {tc.get('type')!r} is rejected (HTTP 400) by the current models")
+
+
 def validate_request(req: Request, frozen_texts=frozenset(), schema_shas=frozenset()) -> None:
     if not CUSTOM_ID_RE.match(req.custom_id or ""):
         raise ManifestError(f"custom_id {req.custom_id!r} violates F6")
@@ -108,6 +127,7 @@ def validate_request(req: Request, frozen_texts=frozenset(), schema_shas=frozens
     for p in req.packs:
         if not isinstance(p, Pack) or not p.sealed:
             raise ManifestError(f"{req.custom_id}: a referenced Pack is not a scanned, sealed Pack")
+    check_thinking_params(req.params, req.custom_id)
     keys = set(req.params)
     if keys & FORBIDDEN_TOP or not keys <= ALLOWED_TOP:
         raise ManifestError(f"{req.custom_id}: params keys {sorted(keys - ALLOWED_TOP | keys & FORBIDDEN_TOP)} not allowed")
@@ -216,6 +236,7 @@ def build_request(custom_id: str, model: str, effort: str, max_tokens: int, syst
         params["thinking"] = thinking
     if extra:
         params.update(extra)
+    check_thinking_params(params, custom_id)
     packs = tuple([*([system_pack] if system_pack is not None else []), *imgs, *docs, *var])
     m = {**(meta or {}), "cache_ttl": cache_ttl, "effort": effort}
     if bp_names:
@@ -294,4 +315,5 @@ def load_manifest(path: Path) -> tuple[list[dict], str]:
     for r in rows:
         if sha256_text(canon_json(r["params"])) != r["params_sha256"]:
             raise ManifestError(f"{r['custom_id']}: params_sha256 mismatch")
+        check_thinking_params(r["params"], r["custom_id"])
     return rows, sha256_bytes(data)
