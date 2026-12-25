@@ -287,14 +287,14 @@ def check(cmd, workers_fn=running_workers, background=False):
         for t in raw_toks:
             if is_rtk_rg(t):
                 return "rg", ("`rtk rg` / `rtk proxy rg` always fail on this host (no rg binary: rc 127 / rc 1). "
-                              "Use `rtk grep -rn` in Bash (sessions on this host have no Grep tool). Bypass: add `# guard-ok:rg`.")
+                              "Use `rtk grep -rn` in Bash (many sessions on this host have no Grep tool). Bypass: add `# guard-ok:rg`.")
         for s in segs:
             if s[0] == "rg":
                 flag = rg_only_flag(s[1:])
                 if flag:
                     return "rg", ("an `rg` that starts a command is rewritten to `rtk grep`, which does not support ripgrep-only option `%s` "
                                   "(a pipe-sink `rg`, as in `x | rg ...`, is not rewritten and may run real ripgrep: bypass if so); "
-                                  "use `git ls-files` or `grep -r --include=...` (sessions on this host have no Grep/Glob tools). "
+                                  "use `git ls-files` or `grep -r --include=...` (many sessions on this host have no Grep/Glob tools). "
                                   "Bypass: add `# guard-ok:rg`." % flag)
     if not marked("pytest-gpu") and "CUDA_VISIBLE_DEVICES=" not in cmd:
         for s in segs:

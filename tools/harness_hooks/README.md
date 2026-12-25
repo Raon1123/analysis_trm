@@ -62,8 +62,8 @@ that rewrite and leaves `git diff` alone). The command audit log holds 343 `rtk 
 ## Notes on the other rules
 
 - `pytest --version`, `-V`, `--help`, `-h` run no test code and pass without `CUDA_VISIBLE_DEVICES`.
-- Deny texts never recommend a Grep or Glob tool: sessions on this host do not offer them (145 calls in
-  2026-11-04..12-25 ended in "No such tool available").
+- Deny texts no longer recommend a Grep or Glob tool: many sessions on this host do not offer them (133
+  Grep/Glob calls in 2026-11-04..12-19 ended in "No such tool available"; some sessions offer them since 12-20).
 
 Markers: `guard-ok:rg`, `guard-ok:pytest-gpu`, `guard-ok:queue-dup`, `guard-ok:sleep-poll`, `guard-ok:rtk-diff`.
 Test hook for the queue rule: `HARNESS_GUARD_FAKE_WORKERS=111,222` (empty string = no workers).
