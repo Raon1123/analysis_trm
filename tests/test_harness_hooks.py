@@ -377,3 +377,54 @@ def test_registered_command_robust(tmp_path, case, src, name, cmd):
         assert json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
     elif case != "present":
         assert p.returncode == 0 and p.stdout == "", (p.returncode, p.stdout, p.stderr)
+
+
+# --- rtk-diff rule, pytest info-only flags, advice that matches the host (no Grep/Glob tool) ---
+@pytest.mark.parametrize("cmd", [
+    "rtk diff a.csv b.csv",
+    "cd out && rtk diff new.csv golden.csv",
+    "X=1 rtk diff a b; echo rc=$?",
+    "rtk diff -u a b | head",
+])
+def test_rtk_diff_fires(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "rtk-diff"
+    assert "cmp a b" in got[1] and "rtk proxy diff" in got[1] and "guard-ok:rtk-diff" in got[1]
+
+
+@pytest.mark.parametrize("cmd", [
+    "diff a b",                      # the rewrite hook, not this guard, decides what plain diff becomes
+    "rtk proxy diff a b",
+    "rtk git diff HEAD~1",
+    "git diff --stat",
+    "cmp a b",
+    "echo 'rtk diff a b'",
+    "rtk diff a b  # guard-ok:rtk-diff",
+    "rtk grep -n 'rtk diff' notes.md",
+])
+def test_rtk_diff_non_firing(cmd):
+    assert rule_of(guard(cmd)) is None
+
+
+@pytest.mark.parametrize("cmd", [
+    "pytest --version",
+    "python3 -m pytest --version",
+    "uv run pytest --help",
+    "which pytest; python -m pytest -V",
+])
+def test_pytest_info_only_passes(cmd):
+    assert rule_of(guard(cmd)) is None
+
+
+@pytest.mark.parametrize("cmd", ["pytest tests/ -q", "uv run pytest tests/test_x.py --version-check", "python -m pytest -x"])
+def test_pytest_still_needs_cuda_prefix(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "pytest-gpu"
+
+
+@pytest.mark.parametrize("cmd", ["rtk rg foo .", "rg --files", "rg -g '*.py' foo"])
+def test_rg_advice_names_no_missing_tool(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "rg"
+    assert "the Grep tool" not in got[1] and "Grep/Glob tools." not in got[1]
+    assert "no Grep" in got[1]

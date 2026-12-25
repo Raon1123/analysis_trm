@@ -50,7 +50,22 @@ Why: in local Claude Code transcripts (2026-11-04..12-25), Bash calls of >= 20 s
 
 ## Per-rule bypass (bash_guard)
 Put the literal marker in the command, e.g. `uv run pytest tests/  # guard-ok:pytest-gpu`.
-Markers: `guard-ok:rg`, `guard-ok:pytest-gpu`, `guard-ok:queue-dup`, `guard-ok:sleep-poll`.
+## rtk-diff rule
+
+An explicit `rtk diff A B` is denied. `rtk diff` (0.42.3) scores line similarity, so lines that differ slightly
+(`2.000000` vs `2.000001`, trailing whitespace) count as equal: it prints "Files are identical" and exits 0 for
+files that differ. The deny text names the replacements: `cmp A B` or `sha256sum A B` to test equality,
+`rtk proxy diff A B` to read a diff. Plain `diff A B` is not this guard's business: whether it is rewritten to
+`rtk diff` is decided by the rtk rewrite hook (`[hooks] exclude_commands = ["diff"]` in rtk's config.toml stops
+that rewrite and leaves `git diff` alone). The command audit log holds 343 `rtk diff` commands (2026-07..12).
+
+## Notes on the other rules
+
+- `pytest --version`, `-V`, `--help`, `-h` run no test code and pass without `CUDA_VISIBLE_DEVICES`.
+- Deny texts never recommend a Grep or Glob tool: sessions on this host do not offer them (145 calls in
+  2026-11-04..12-25 ended in "No such tool available").
+
+Markers: `guard-ok:rg`, `guard-ok:pytest-gpu`, `guard-ok:queue-dup`, `guard-ok:sleep-poll`, `guard-ok:rtk-diff`.
 Test hook for the queue rule: `HARNESS_GUARD_FAKE_WORKERS=111,222` (empty string = no workers).
 
 ## Dry-run
