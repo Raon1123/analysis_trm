@@ -43,7 +43,7 @@ Known gap: typed `rg` with non-`-n` short flags plus a directory (`rg -i foo dir
 ## sleep-poll rule
 Fires only when all hold: the call is foreground (`run_in_background` unset or false); a top-level segment is `sleep <number>[s|m|h]` worth >= 60 s; no segment starts `for`/`while`/`until`/`if`/`case`/`select` and there is no `done`/`fi` token (inside a loop a sleep is a poll interval); the sleep is not sent to the background with `&`. `timeout 400 sleep 300` still fires. `sleep $N`, shorter sleeps and `bash -c '...'` contents are not caught. Use `timeout 590 bash -c 'until <test>; do sleep 5; done'` to wait on the condition, or (main session) `run_in_background: true`.
 
-Why: in local Claude Code transcripts (2026-11-04..12-25), Bash calls of >= 20 s containing a fixed `sleep` took 28.0 h, 53% of Bash wall time. Replaying this rule over the same history fires on 220 calls; the 146 that carry both timestamps took 11.9 h (wall time of those calls, not a guaranteed saving).
+Why: in local Claude Code transcripts (2026-11-04..12-25), Bash calls of >= 20 s containing a fixed `sleep` took 39.6 h of 95.7 h Bash wall time (41%). Replaying this rule over the same history fires on 242 calls; the 240 that carry both timestamps took 19.3 h (wall time of those calls, not a guaranteed saving).
 
 ## Disable
 `HARNESS_HOOKS=0` in the environment, or create `.claude/harness_hooks.disabled` (all hooks then print `{}`).
