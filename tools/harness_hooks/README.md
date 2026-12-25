@@ -4,7 +4,7 @@ Three fail-open Claude Code hooks (stdlib only, written to stay Python 3.8-compa
 
 - `bash_guard.py` (PreToolUse, Bash): denies a typed `rg` only when it carries a ripgrep-only option (a plain `rg -n pat dir` runs as `rtk grep` and works; see the probe table below), pytest without `CUDA_VISIBLE_DEVICES=`
   (rule `pytest-gpu`), and starting `scripts/queue_run.sh` while a worker is already running (rule `queue-dup`;
-  `status` and `dry-run` are read-only and always allowed). Never rewrites the command. Heredoc bodies and quoted
+  `status` and `dry-run` are read-only and always allowed), and a foreground fixed `sleep` of 60 s or more (rule `sleep-poll`, below). Never rewrites the command. Heredoc bodies and quoted
   text are not scanned; when quoting is ambiguous (unbalanced quotes, or `$(`/`${`/backtick inside double quotes) no rule
   fires, and commands over 100,000 characters skip all rules (false negatives are accepted, false positives are not).
   History: a `py38` rule (deny bare `python3`, premise "bare python3 is 3.8") was built and then removed on
@@ -40,12 +40,17 @@ short flag with a directory path fell through to `/usr/bin/grep` without `-r` (`
 `rtk grep -i "def emit"` with no path -> rc=1, no output). So `rg -i foo dir/` may still fail on this host; the rule does not cover it.
 Known gap: typed `rg` with non-`-n` short flags plus a directory (`rg -i foo dir/`, also -l/-w/-c/-C) fails loudly with "Is a directory", and `-v` is silently wrong via `rtk grep`; the guard deliberately does not cover these. Use the Grep tool or `rtk grep`.
 
+## sleep-poll rule
+Fires only when all hold: the call is foreground (`run_in_background` unset or false); a top-level segment is `sleep <number>[s|m|h]` worth >= 60 s; no segment starts `for`/`while`/`until`/`if`/`case`/`select` and there is no `done`/`fi` token (inside a loop a sleep is a poll interval); the sleep is not sent to the background with `&`. `timeout 400 sleep 300` still fires. `sleep $N`, shorter sleeps and `bash -c '...'` contents are not caught. Use `timeout 590 bash -c 'until <test>; do sleep 5; done'` to wait on the condition, or (main session) `run_in_background: true`.
+
+Why: in local Claude Code transcripts (2026-11-04..12-25), Bash calls of >= 20 s containing a fixed `sleep` took 28.0 h, 53% of Bash wall time. Replaying this rule over the same history fires on 220 calls; the 146 that carry both timestamps took 11.9 h (wall time of those calls, not a guaranteed saving).
+
 ## Disable
 `HARNESS_HOOKS=0` in the environment, or create `.claude/harness_hooks.disabled` (all hooks then print `{}`).
 
 ## Per-rule bypass (bash_guard)
 Put the literal marker in the command, e.g. `uv run pytest tests/  # guard-ok:pytest-gpu`.
-Markers: `guard-ok:rg`, `guard-ok:pytest-gpu`, `guard-ok:queue-dup`.
+Markers: `guard-ok:rg`, `guard-ok:pytest-gpu`, `guard-ok:queue-dup`, `guard-ok:sleep-poll`.
 Test hook for the queue rule: `HARNESS_GUARD_FAKE_WORKERS=111,222` (empty string = no workers).
 
 ## Dry-run
