@@ -123,8 +123,15 @@ def _gather_boards(buf: np.ndarray, offsets: np.ndarray, blank_dot: bool) -> np.
     return boards
 
 
-try:  # Fails without numba or a writable compile cache
-    @numba.njit(cache=True)
+def _compile(function):
+    try:
+        return numba.njit(cache=True)(function)
+    except Exception:  # Nowhere to write the compile cache: compile on every run
+        return numba.njit(function)
+
+
+if numba is not None:
+    @_compile
     def _shuffle_raw(x, raw, p):
         # np.random.shuffle on raw MT19937 words (masked rejection sampling).
         # Returns the new position, or -1 if raw is exhausted.
@@ -143,7 +150,7 @@ try:  # Fails without numba or a writable compile cache
             x[i], x[j] = x[j], x[i]
         return p
 
-    @numba.njit(cache=True)
+    @_compile
     def _augment_raw(raw, inputs, labels, num_augments, out_inputs, out_labels):
         # shuffle_sudoku for every board, in order. Returns the number of words
         # consumed, or -1 if raw is too short.
@@ -191,64 +198,128 @@ try:  # Fails without numba or a writable compile cache
                         out_labels[o, i * 9 + j] = digit_map[labels[n, src]]
                 o += 1
         return p
-except Exception:
-    numba = None
 
 
-def _augment_fast(inputs: np.ndarray, labels: np.ndarray, num_augments: int, progress=None):
-    """inputs, labels: (N, 81) uint8 with values 0..9, num_augments > 0."""
+def _boards_per_call(num_augments: int) -> int:
+    return max(1, 10000 // num_augments)
+
+
+def _run_kernel(inputs, labels, num_augments, out_inputs, out_labels):
+    """_augment_raw from the current generator state, advancing it by exactly the words used."""
+    bit_generator = np.random.get_bit_generator()
+    state = bit_generator.state
+    size = len(inputs) * num_augments * 48 + 1000  # About 32 words are used per augmentation
+    while True:
+        used = _augment_raw(bit_generator.random_raw(size), inputs, labels, num_augments, out_inputs, out_labels)
+        bit_generator.state = state
+        if used >= 0:
+            break
+        size *= 2
+    bit_generator.random_raw(used, output=False)
+
+
+def _augment_fast(inputs: np.ndarray, labels: np.ndarray, num_augments: int, progress):
+    """Returns the outputs and the generator state before each kernel call and after the last one."""
     group = 1 + num_augments
     out_inputs = np.empty((len(inputs) * group, 81), dtype=np.int64)
     out_labels = np.empty_like(out_inputs)
-    bit_generator = np.random.get_bit_generator()
+    states = [np.random.get_bit_generator().state]
 
-    step = max(1, 10000 // num_augments)  # Boards per call
+    step = _boards_per_call(num_augments)
     for s in range(0, len(inputs), step):
         e = min(s + step, len(inputs))
-        state = bit_generator.state
-        size = (e - s) * num_augments * 48 + 1000  # About 32 words are used per augmentation
-        while True:
-            used = _augment_raw(bit_generator.random_raw(size), inputs[s:e], labels[s:e], num_augments,
-                                out_inputs[s * group:e * group], out_labels[s * group:e * group])
-            bit_generator.state = state
-            if used >= 0:
-                break
-            size *= 2
-        bit_generator.random_raw(used, output=False)  # Advance by exactly what was used
-        if progress is not None:
-            progress.update(e - s)
+        _run_kernel(inputs[s:e], labels[s:e], num_augments, out_inputs[s * group:e * group], out_labels[s * group:e * group])
+        states.append(np.random.get_bit_generator().state)
+        progress.update(e - s)
 
-    return out_inputs, out_labels
+    return out_inputs, out_labels, states
 
 
-def _fast_augment_works(inputs: np.ndarray, labels: np.ndarray) -> bool:
-    """Compare the fast path with shuffle_sudoku on a few boards, leaving the random state untouched."""
-    if numba is None:
-        return False
+def _output_matches(inputs, labels, num_augments, out_inputs, out_labels, states) -> bool:
+    """Recompute parts of the finished output with shuffle_sudoku, starting from the recorded states.
+
+    Checked: the first and last augmentations of the run and both sides of call
+    boundaries spread over it, including the generator state after each part.
+    """
+    bit_generator = np.random.get_bit_generator()
+    group = 1 + num_augments
+    step = _boards_per_call(num_augments)
+    length = min(num_augments, 500)  # Augmentations recomputed per board
+    tail = num_augments - length
+
+    windows = {(0, 0), (len(inputs) - 1, tail)}  # (board, first augmentation)
+    for n in np.linspace(0, len(inputs) - 1, min(32, 4000 // length), dtype=int):
+        s = int(n) - int(n) % step
+        windows.add((s, 0))
+        if s > 0:
+            windows.add((s - 1, tail))
+
+    scratch = [np.empty((step * group, 81), dtype=np.int64) for _ in range(2)]
+    for n, first in sorted(windows):
+        call = n // step
+        s = call * step
+        bit_generator.state = states[call]
+        if n > s:
+            _run_kernel(inputs[s:n], labels[s:n], num_augments, *scratch)
+        if first:
+            _run_kernel(inputs[n:n + 1], labels[n:n + 1], first, *scratch)
+        start = bit_generator.state
+
+        board = inputs[n].reshape(9, 9), labels[n].reshape(9, 9)
+        expected = [shuffle_sudoku(*board) for _ in range(length)]
+        end = bit_generator.state["state"]
+        row = n * group
+        for out, original, boards in zip((out_inputs, out_labels), board, zip(*expected)):
+            if not (np.array_equal(out[row], original.reshape(81))
+                    and np.array_equal(out[row + 1 + first:row + 1 + first + length], np.stack(boards).reshape(-1, 81))):
+                return False
+
+        # Where the fast path was after these augmentations: recorded at the end of a call.
+        if first + length == num_augments and n == min(s + step, len(inputs)) - 1:
+            state = states[call + 1]["state"]
+        else:
+            bit_generator.state = start
+            _run_kernel(inputs[n:n + 1], labels[n:n + 1], length, *scratch)
+            state = bit_generator.state["state"]
+        if end["pos"] != state["pos"] or not np.array_equal(end["key"], state["key"]):
+            return False
+
+    bit_generator.state = states[-1]
+    return True
+
+
+def _build_fast(inputs: np.ndarray, labels: np.ndarray, num_augments: int):
+    """_build_reference for (N, 81) uint8 boards with values 0..9.
+
+    Returns None, with the random state untouched, if the result cannot be trusted.
+    """
+    num_boards = len(inputs)
+    if num_augments > 0 and numba is None:
+        return None
     saved = np.random.get_state()
-    try:
-        inputs, labels = inputs[:3], labels[:3]
-        num_augments = 32
-        got = _augment_fast(inputs, labels, num_augments)
-        got_next = np.random.random_sample(4)
+    with tqdm(total=num_boards) as progress:
+        if num_augments == 0:
+            progress.update(num_boards)
+        else:
+            try:
+                out_inputs, out_labels, states = _augment_fast(inputs, labels, num_augments, progress)
+                if not _output_matches(inputs, labels, num_augments, out_inputs, out_labels, states):
+                    raise RuntimeError("output differs from shuffle_sudoku")
+            except Exception as error:
+                print(f"WARNING: fast augmentation failed ({error!r}); using the slow loop.")
+                np.random.set_state(saved)
+                return None
+            inputs, labels = out_inputs, out_labels
+    inputs += 1
+    labels += 1
+    return {
+        "inputs": inputs,
+        "labels": labels,
 
-        np.random.set_state(saved)
-        ref = ([], [])
-        for q, a in zip(inputs.reshape(-1, 9, 9), labels.reshape(-1, 9, 9)):
-            for boards in [(q, a)] + [shuffle_sudoku(q, a) for _ in range(num_augments)]:
-                ref[0].append(boards[0].reshape(81))
-                ref[1].append(boards[1].reshape(81))
-        ref_next = np.random.random_sample(4)
-
-        ok = all(np.array_equal(g, np.stack(r)) for g, r in zip(got, ref)) and np.array_equal(got_next, ref_next)
-        if not ok:
-            print("WARNING: fast augmentation disagrees with shuffle_sudoku; using the slow loop.")
-        return ok
-    except Exception as error:
-        print(f"WARNING: fast augmentation failed ({error!r}); using the slow loop.")
-        return False
-    finally:
-        np.random.set_state(saved)
+        "group_indices": np.arange(num_boards + 1, dtype=np.int32) * (1 + num_augments),
+        "puzzle_indices": np.arange(len(inputs) + 1, dtype=np.int32),
+        "puzzle_identifiers": np.zeros(len(inputs), dtype=np.int32),
+    }
 
 
 def _read_csv(path: str, min_difficulty: Optional[int]):
@@ -338,36 +409,18 @@ def convert_subset(set_name: str, config: DataProcessConfig):
     # Generate dataset
     num_augments = config.num_aug if set_name == "train" else 0
 
-    fast = False
+    results = None
     if parsed is not None:
         inputs = _gather_boards(buf, q_offsets, blank_dot=True)
         labels = _gather_boards(buf, a_offsets, blank_dot=False)
         del buf, parsed
-        # Bad characters are left to the reference code, so that it fails as before.
-        fast = len(inputs) > 0 and inputs.max() <= 9 and labels.max() <= 9 and (
-            num_augments == 0 or (num_augments > 0 and _fast_augment_works(inputs, labels)))
-        if not fast:
+        # Empty selections and bad characters are left to the reference code, so that it fails as before.
+        if len(inputs) > 0 and num_augments >= 0 and inputs.max() <= 9 and labels.max() <= 9:
+            results = _build_fast(inputs, labels, num_augments)
+        if results is None:
             inputs, labels = inputs.reshape(-1, 9, 9), labels.reshape(-1, 9, 9)
 
-    if fast:
-        num_boards = len(inputs)
-        group = 1 + num_augments
-        with tqdm(total=num_boards) as progress:
-            if num_augments > 0:
-                inputs, labels = _augment_fast(inputs, labels, num_augments, progress)
-            else:
-                progress.update(num_boards)
-        inputs += 1
-        labels += 1
-        results = {
-            "inputs": inputs,
-            "labels": labels,
-
-            "group_indices": np.arange(num_boards + 1, dtype=np.int32) * group,
-            "puzzle_indices": np.arange(len(inputs) + 1, dtype=np.int32),
-            "puzzle_identifiers": np.zeros(len(inputs), dtype=np.int32),
-        }
-    else:
+    if results is None:
         results = _build_reference(inputs, labels, num_augments)
 
     # Metadata

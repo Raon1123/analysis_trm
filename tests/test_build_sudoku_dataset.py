@@ -1,4 +1,5 @@
 """The fast paths of dataset/build_sudoku_dataset.py must match the reference code byte for byte."""
+import hashlib
 import importlib
 import sys
 from pathlib import Path
@@ -84,9 +85,13 @@ def test_fast_path_is_used(tmp_path, monkeypatch):
     assert error is None
 
 
-def test_many_augmentations_cross_call_boundaries(tmp_path, monkeypatch):
-    # More than 10000 augmentations in total, so the kernel is called several times.
-    error, _, _ = _assert_same(tmp_path, monkeypatch, _text(_rows(4)), num_aug=4000)
+def _two_boards_per_call(monkeypatch):
+    monkeypatch.setattr(sudoku, "_boards_per_call", lambda num_augments: 2)
+
+
+def test_many_calls_match_reference(tmp_path, monkeypatch):
+    _two_boards_per_call(monkeypatch)
+    error, _, _ = _assert_same(tmp_path, monkeypatch, _text(_rows(7)), num_aug=30)
     assert error is None
 
 
@@ -111,8 +116,9 @@ def test_overrun_retry_matches_reference(tmp_path, monkeypatch):
         return -1 if len(calls) % 2 else kernel(raw, *args)
 
     monkeypatch.setattr(sudoku, "_augment_raw", overrun_every_first_call)
-    fast = _run(tmp_path, monkeypatch, "fast", _text(_rows(4)), reference=False, num_aug=4000)
-    ref = _run(tmp_path, monkeypatch, "ref", _text(_rows(4)), reference=True, num_aug=4000)
+    _two_boards_per_call(monkeypatch)
+    fast = _run(tmp_path, monkeypatch, "fast", _text(_rows(4)), reference=False, num_aug=30)
+    ref = _run(tmp_path, monkeypatch, "ref", _text(_rows(4)), reference=True, num_aug=30)
     assert fast == ref and fast[0] is None
     assert calls[1] == 2 * calls[0]
 
@@ -159,20 +165,109 @@ def test_nothing_selected_fails_as_before(tmp_path, monkeypatch):
     assert error is not None and not files
 
 
-def test_disagreeing_fast_path_falls_back(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("wrong_part", ["last_row", "first_row_of_last_call", "final_state", "exception"])
+def test_wrong_fast_output_falls_back(tmp_path, monkeypatch, capsys, wrong_part):
     if sudoku.numba is None:
         pytest.skip("numba not available")
     real = sudoku._augment_fast
 
     def wrong(*args):
-        inputs, labels = real(*args)
-        inputs[-1, 0] ^= 1
-        return inputs, labels
+        inputs, labels, states = real(*args)  # 4 boards, 2 per call, 31 rows per board
+        if wrong_part == "last_row":
+            inputs[-1, 0] ^= 1
+        elif wrong_part == "first_row_of_last_call":
+            labels[2 * 31 + 1, 80] ^= 1
+        elif wrong_part == "final_state":
+            np.random.random_sample()
+            states[-1] = np.random.get_bit_generator().state
+        else:
+            raise RuntimeError("broken kernel")
+        return inputs, labels, states
 
     monkeypatch.setattr(sudoku, "_augment_fast", wrong)
-    error, _, _ = _assert_same(tmp_path, monkeypatch, _text(_rows(10)), num_aug=2)
+    _two_boards_per_call(monkeypatch)
+    error, _, _ = _assert_same(tmp_path, monkeypatch, _text(_rows(4)), num_aug=30)
     assert error is None
-    assert "disagrees" in capsys.readouterr().out
+    assert "using the slow loop" in capsys.readouterr().out
+
+
+def test_correct_fast_output_passes_the_check(tmp_path, monkeypatch, capsys):
+    if sudoku.numba is None:
+        pytest.skip("numba not available")
+    for num_aug, boards in [(1, 70), (7, 1), (600, 23), (11000, 1)]:  # Including one and many boards per call
+        error, _, _ = _assert_same(tmp_path, monkeypatch, _text(_rows(boards)), num_aug=num_aug)
+        assert error is None
+        assert "WARNING" not in capsys.readouterr().out
+
+
+# sha256 of what the original all-Python builder wrote for _fixed_rows() and seed 2024.
+GOLDEN = {
+    "train/all__inputs.npy": "9fcc25b9700905685e05bbd3e82eebd970dd2379bf1ba7eb43e73275d89c9ddd",
+    "train/all__labels.npy": "c5597a46360cbbfd09b4e61c7607eccb0fb548c1cbb3ba6993ef1f9a5fe3f5c2",
+    "test/all__inputs.npy": "dc34d9ae902bfe97637ec31b6159fd30d12660745f81397cf05938b0722d4f70",
+    "random_state": "f322c26bd405e798b6455a44ade028450b2c1f48fbf73f37b057135d0e6d0645",
+}
+
+
+def _fixed_rows():
+    rows = []
+    for i in range(12):
+        answer = "".join(str((i + 7 * j + j // 9) % 9 + 1) for j in range(81))
+        question = "".join(c if (i + j) % 3 == 0 else "." for j, c in enumerate(answer))
+        rows.append(f"s,{question},{answer},{i * 10}")
+    return rows
+
+
+@pytest.mark.parametrize("reference", [False, True], ids=["fast", "reference"])
+def test_golden_output(tmp_path, monkeypatch, reference):
+    """Catches a change in numpy, numba or either copy of the augmentation."""
+    source = tmp_path / "in.csv"
+    source.write_text(_text(_fixed_rows()))
+    monkeypatch.setattr(sudoku, "hf_hub_download", lambda *args, **kwargs: str(source))
+    if reference:
+        monkeypatch.setattr(sudoku, "_parse_fast", lambda *args: None)
+    elif sudoku.numba is not None:
+        monkeypatch.setattr(sudoku, "_build_reference", None)  # Fails if the fast path gives up
+        real = sudoku._build_fast
+
+        def only_fast(*args):
+            results = real(*args)
+            assert results is not None
+            return results
+
+        monkeypatch.setattr(sudoku, "_build_fast", only_fast)
+    config = sudoku.DataProcessConfig(output_dir=str(tmp_path / "out"), subsample_size=6,
+                                      min_difficulty=20, num_aug=25)
+    np.random.seed(2024)
+    sudoku.convert_subset("train", config)
+    sudoku.convert_subset("test", config)
+
+    state = np.random.get_state()
+    got = {name: hashlib.sha256((tmp_path / "out" / name).read_bytes()).hexdigest()
+           for name in GOLDEN if name != "random_state"}
+    got["random_state"] = hashlib.sha256(state[1].tobytes() + str(state[2]).encode()).hexdigest()
+    assert got == GOLDEN
+
+
+def test_unwritable_numba_cache_compiles_uncached(tmp_path, monkeypatch):
+    if sudoku.numba is None:
+        pytest.skip("numba not available")
+    njit = sudoku.numba.njit
+
+    def no_cache_locator(*args, cache=False, **kwargs):
+        if cache:
+            raise RuntimeError("cannot cache: no locator available")
+        return njit(*args, **kwargs)
+
+    try:
+        with monkeypatch.context() as m:
+            m.setattr(sudoku.numba, "njit", no_cache_locator)
+            importlib.reload(sudoku)
+        assert sudoku.numba is not None
+        error, files, _ = _assert_same(tmp_path, monkeypatch, _text(_rows(5)), num_aug=3)
+        assert error is None and files
+    finally:
+        importlib.reload(sudoku)
 
 
 def test_without_numba(tmp_path, monkeypatch):
