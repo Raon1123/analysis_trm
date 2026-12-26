@@ -144,6 +144,52 @@ def test_queue_start_variants_still_fire():
         assert rule_of(guard(cmd, env))[0] == "queue-dup", cmd
 
 
+@pytest.mark.parametrize("cmd", [
+    "sleep 290; ls x",
+    "cd d && sleep 285 && cat f",
+    "sleep 5m; echo",
+    "sleep 60",
+    "sleep 1.5m; cat log",
+    "timeout 400 sleep 300",
+    "rtk proxy sleep 120",
+    "server & sleep 90; tail log",
+    "sleep 300; cat <<'EOF'\nwhile\nEOF",
+])
+def test_sleep_poll_fires(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "sleep-poll"
+    assert "until <test>" in got[1] and "run_in_background: true" in got[1] and "guard-ok:sleep-poll" in got[1]
+
+
+@pytest.mark.parametrize("cmd", [
+    "sleep 20; x",
+    "sleep 59; x",
+    "until [ -f x ]; do sleep 60; done",
+    "timeout 590 bash -c 'until [ -f x ]; do sleep 5; done'",
+    "for i in 1 2; do sleep 100; done",
+    "while pgrep -f y; do sleep 90; done",
+    "(while true; do sleep 90; done)",
+    "if x; then sleep 100; fi",
+    "case $x in a) sleep 100 ;; esac",
+    "sleep $N",
+    "sleep 100 200",
+    "sleep 300 &",
+    "sleep 300 && notify &",
+    "sleep 290; ls x  # guard-ok:sleep-poll",
+    'echo "sleep 300"',
+    "cat <<'EOF'\nsleep 300\nEOF",
+    'echo "$(sleep 300)"',
+])
+def test_sleep_poll_non_firing(cmd):
+    assert guard(cmd) == {}
+
+
+@pytest.mark.parametrize("bg,fires", [(True, False), (False, True)])
+def test_sleep_poll_background_flag(bg, fires):
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "sleep 290; ls", "run_in_background": bg}})
+    assert bool(run("bash_guard.py", payload)) is fires
+
+
 def test_oversize_command_skips_rules():
     assert guard("rg -t py foo " + "x" * 100001) == {}
     assert guard("echo '" + "a" * 150000 + "'; rg -t py foo") == {}
