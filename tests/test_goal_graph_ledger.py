@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import contextlib
+import functools
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -40,14 +43,41 @@ def trusted_scope(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     return module, trusted
 
 
+@functools.lru_cache(maxsize=None)
+def ledger_main():
+    """main() of a module object of its own: monkeypatches on load_ledger_module() instances never reach it."""
+    return load_ledger_module().main
+
+
+def run_in_process(argv: list[str]) -> subprocess.CompletedProcess:
+    """Same argv, exit code and captured streams as `python ledger.py ...`, without a new interpreter."""
+    out, err = io.StringIO(), io.StringIO()
+    saved_argv, sys.argv = sys.argv, [str(LEDGER), *argv]
+    try:
+        with contextlib.chdir(ROOT), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = ledger_main()()
+            except SystemExit as exc:
+                code = exc.code
+    finally:
+        sys.argv = saved_argv
+    returncode = code if isinstance(code, int) else int(code is not None)
+    return subprocess.CompletedProcess(argv, returncode, out.getvalue(), err.getvalue())
+
+
 def run(*args: object, ok: bool = True, cwd: Path = ROOT) -> dict:
-    completed = subprocess.run(
-        [sys.executable, str(LEDGER), *map(str, args)],
-        cwd=cwd,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
+    argv = list(map(str, args))
+    if cwd != ROOT or argv[0] == "doctor":
+        # Real process: the doctor tests assert its exit code and its independence of the caller's cwd.
+        completed = subprocess.run(
+            [sys.executable, str(LEDGER), *argv],
+            cwd=cwd,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    else:
+        completed = run_in_process(argv)
     if ok:
         assert completed.returncode == 0, completed.stdout + completed.stderr
     else:

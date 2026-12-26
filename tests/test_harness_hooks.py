@@ -144,6 +144,52 @@ def test_queue_start_variants_still_fire():
         assert rule_of(guard(cmd, env))[0] == "queue-dup", cmd
 
 
+@pytest.mark.parametrize("cmd", [
+    "sleep 290; ls x",
+    "cd d && sleep 285 && cat f",
+    "sleep 5m; echo",
+    "sleep 60",
+    "sleep 1.5m; cat log",
+    "timeout 400 sleep 300",
+    "rtk proxy sleep 120",
+    "server & sleep 90; tail log",
+    "sleep 300; cat <<'EOF'\nwhile\nEOF",
+])
+def test_sleep_poll_fires(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "sleep-poll"
+    assert "until <test>" in got[1] and "run_in_background: true" in got[1] and "guard-ok:sleep-poll" in got[1]
+
+
+@pytest.mark.parametrize("cmd", [
+    "sleep 20; x",
+    "sleep 59; x",
+    "until [ -f x ]; do sleep 60; done",
+    "timeout 590 bash -c 'until [ -f x ]; do sleep 5; done'",
+    "for i in 1 2; do sleep 100; done",
+    "while pgrep -f y; do sleep 90; done",
+    "(while true; do sleep 90; done)",
+    "if x; then sleep 100; fi",
+    "case $x in a) sleep 100 ;; esac",
+    "sleep $N",
+    "sleep 100 200",
+    "sleep 300 &",
+    "sleep 300 && notify &",
+    "sleep 290; ls x  # guard-ok:sleep-poll",
+    'echo "sleep 300"',
+    "cat <<'EOF'\nsleep 300\nEOF",
+    'echo "$(sleep 300)"',
+])
+def test_sleep_poll_non_firing(cmd):
+    assert guard(cmd) == {}
+
+
+@pytest.mark.parametrize("bg,fires", [(True, False), (False, True)])
+def test_sleep_poll_background_flag(bg, fires):
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "sleep 290; ls", "run_in_background": bg}})
+    assert bool(run("bash_guard.py", payload)) is fires
+
+
 def test_oversize_command_skips_rules():
     assert guard("rg -t py foo " + "x" * 100001) == {}
     assert guard("echo '" + "a" * 150000 + "'; rg -t py foo") == {}
@@ -339,3 +385,54 @@ def test_registered_command_robust(tmp_path, case, src, name, cmd):
         assert json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
     elif case != "present":
         assert p.returncode == 0 and p.stdout == "", (p.returncode, p.stdout, p.stderr)
+
+
+# --- rtk-diff rule, pytest info-only flags, advice that matches the host (no Grep/Glob tool) ---
+@pytest.mark.parametrize("cmd", [
+    "rtk diff a.csv b.csv",
+    "cd out && rtk diff new.csv golden.csv",
+    "X=1 rtk diff a b; echo rc=$?",
+    "rtk diff -u a b | head",
+])
+def test_rtk_diff_fires(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "rtk-diff"
+    assert "cmp a b" in got[1] and "rtk proxy diff" in got[1] and "guard-ok:rtk-diff" in got[1]
+
+
+@pytest.mark.parametrize("cmd", [
+    "diff a b",                      # the rewrite hook, not this guard, decides what plain diff becomes
+    "rtk proxy diff a b",
+    "rtk git diff HEAD~1",
+    "git diff --stat",
+    "cmp a b",
+    "echo 'rtk diff a b'",
+    "rtk diff a b  # guard-ok:rtk-diff",
+    "rtk grep -n 'rtk diff' notes.md",
+])
+def test_rtk_diff_non_firing(cmd):
+    assert rule_of(guard(cmd)) is None
+
+
+@pytest.mark.parametrize("cmd", [
+    "pytest --version",
+    "python3 -m pytest --version",
+    "uv run pytest --help",
+    "which pytest; python -m pytest -V",
+])
+def test_pytest_info_only_passes(cmd):
+    assert rule_of(guard(cmd)) is None
+
+
+@pytest.mark.parametrize("cmd", ["pytest tests/ -q", "uv run pytest tests/test_x.py --version-check", "python -m pytest -x"])
+def test_pytest_still_needs_cuda_prefix(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "pytest-gpu"
+
+
+@pytest.mark.parametrize("cmd", ["rtk rg foo .", "rg --files", "rg -g '*.py' foo"])
+def test_rg_advice_names_no_missing_tool(cmd):
+    got = rule_of(guard(cmd))
+    assert got and got[0] == "rg"
+    assert "the Grep tool" not in got[1] and "Grep/Glob tools." not in got[1]
+    assert "no Grep" in got[1]
