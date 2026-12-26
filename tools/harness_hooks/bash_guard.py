@@ -3,7 +3,8 @@
 
 Rules: rg (a typed `rg` runs as `rtk grep` here; only ripgrep-only options such as --files, -g, -t
 fail or are silently ignored, so only those fire; plain `rg -n pat dir` passes), pytest-gpu (pytest without CUDA_VISIBLE_DEVICES=), queue-dup
-(starting scripts/queue_run.sh while a worker runs), sleep-poll (a foreground command with a fixed
+(starting scripts/queue_run.sh while a worker runs), rtk-diff (an explicit `rtk diff`, which reports
+near-identical lines as equal), sleep-poll (a foreground command with a fixed
 `sleep` of 60 s or more outside any loop or conditional). The former py38 rule (premise "bare
 python3 is 3.8") was removed 2026-11-10: /usr/bin/python3 here is 3.12.3.
 
@@ -43,6 +44,7 @@ RG_ONLY_LONG = {
 RG_ONLY_SHORT = set("gtTSU")  # -g -t -T -S -U (also inside clusters and as -tpy / -g*.py)
 RG_VALUE_OPTS = {"-e", "-f", "-A", "-B", "-C", "-m", "--regexp", "--file"}  # their value is not an option
 MAX_CMD_LEN = 100000
+PYTEST_INFO_ONLY = {"--version", "-V", "--help", "-h"}  # print and exit: no test code runs, no GPU can be touched
 READONLY_QUEUE_SUBCMDS = ("status", "dry-run")  # scripts/queue_run.sh: only these two run nothing
 ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 SLEEP_ARG = re.compile(r"^(\d+(?:\.\d*)?|\.\d+)([smh]?)$")
@@ -285,20 +287,27 @@ def check(cmd, workers_fn=running_workers, background=False):
         for t in raw_toks:
             if is_rtk_rg(t):
                 return "rg", ("`rtk rg` / `rtk proxy rg` always fail on this host (no rg binary: rc 127 / rc 1). "
-                              "Use `rtk grep` or the Grep tool. Bypass: add `# guard-ok:rg`.")
+                              "Use `rtk grep -rn` in Bash (many sessions on this host have no Grep tool). Bypass: add `# guard-ok:rg`.")
         for s in segs:
             if s[0] == "rg":
                 flag = rg_only_flag(s[1:])
                 if flag:
                     return "rg", ("an `rg` that starts a command is rewritten to `rtk grep`, which does not support ripgrep-only option `%s` "
                                   "(a pipe-sink `rg`, as in `x | rg ...`, is not rewritten and may run real ripgrep: bypass if so); "
-                                  "use `git ls-files`, `grep -r --include=...`, or the Grep/Glob tools. "
+                                  "use `git ls-files` or `grep -r --include=...` (many sessions on this host have no Grep/Glob tools). "
                                   "Bypass: add `# guard-ok:rg`." % flag)
     if not marked("pytest-gpu") and "CUDA_VISIBLE_DEVICES=" not in cmd:
         for s in segs:
-            if is_pytest(s):
+            if is_pytest(s) and not (PYTEST_INFO_ONLY & set(s)):
                 return "pytest-gpu", ('pytest without CUDA_VISIBLE_DEVICES: tests may touch shared GPUs. '
                                       'Prefix `CUDA_VISIBLE_DEVICES="" `. Bypass: add `# guard-ok:pytest-gpu`.')
+    if not marked("rtk-diff"):
+        for t in raw_toks:
+            tt = [x for x in t if not ASSIGN.match(x)]
+            if len(tt) >= 2 and tt[0] == "rtk" and tt[1] == "diff":
+                return "rtk-diff", ("`rtk diff` treats near-identical lines as equal: it prints \"Files are identical\" with rc 0 for "
+                                    "files that differ (rtk 0.42.3). To test equality use `cmp a b` or `sha256sum a b`; "
+                                    "to read a diff use `rtk proxy diff a b`. Bypass: add `# guard-ok:rtk-diff`.")
     if not marked("queue-dup"):
         if any(queue_start(s) for s in segs):
             try:
