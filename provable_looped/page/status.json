@@ -1,15 +1,62 @@
-{"updated":"Last updated 30 December 2026, first version.",
-"rows":[
-["The weights came from gradient descent on final answers only, then rounding to multiples of 1/4","Done",1],
-["In ordinary floating point: 0 wrong of 2,048 items with 20-bit addresses, 64 loops, random 64-bit powers","Done",1],
-["Exact finite check of the rounded weights in rational arithmetic (Python). It involves neither the number of items nor the power","Passes",1],
-["Lean 4 proof about the same weights file, for every permutation up to at least a million items and every power below 2⁶⁴","In progress",0],
-["Independent exact run on all 3,628,800 permutations of ten items, every distinct power","In progress",0],
-["Sealed random permutations of 100, 10,000 and 1,000,000 items, scored once","In progress",0],
-["Same recipe from one script, success rate over at least 20 seeds","In progress",0]],
-"needs":[
+{
+"updated": "Last updated 30 December 2026: the Lean proof is complete.",
+"rows": [
+[
+"The weights came from gradient descent on final answers only, then rounding to multiples of 1/4",
+"Done",
+1
+],
+[
+"In ordinary floating point: 0 wrong of 2,048 items with 20-bit addresses, 64 loops, random 64-bit powers",
+"Done",
+1
+],
+[
+"Exact finite check of the rounded weights in rational arithmetic (Python). It involves neither the number of items nor the power",
+"Passes",
+1
+],
+[
+"Lean 4 theorem about the same weights file: every permutation of up to 1,000,000 items, every power below 2⁶⁴, exact real softmax. No <code>sorry</code>, only the three standard axioms",
+"Proved",
+1
+],
+[
+"The same theorem for any items with distinct addresses of up to 2²⁶ bits each, so up to 2 to the power 67,108,864 items",
+"Proved",
+1
+],
+[
+"Adversarial audit of the statement, and a second proof checker",
+"In progress",
+0
+],
+[
+"Independent exact run on all 3,628,800 permutations of ten items, every distinct power",
+"In progress",
+0
+],
+[
+"Sealed random permutations of 100, 10,000 and 1,000,000 items, scored once",
+"In progress",
+0
+],
+[
+"Same recipe from one script, success rate over at least 20 seeds",
+"In progress",
+0
+],
+[
+"Proof of where it stops being right",
+"In progress",
+0
+]
+],
+"needs": [
 "<b>The headline claim needs narrowing.</b> “First trained transformer proved right on every input” no longer holds. The repository <a href='https://github.com/LeeMarshall1113/weight-space-lab'>weight-space-lab</a> (21 November 2026) already has Lean theorems that trained softmax transformers are right at every input length, for a local task (sum of the last two tokens mod 5) and without looping. What the search did not find is a machine-checked proof for a trained <em>looping</em> transformer on a <em>long-range</em> algorithm. The notes are in <code>RELATED.md</code>. Please confirm you are happy with that wording.",
 "<b>Your separate Lean project on this task</b>, if you want the statements to match its conventions. Nothing is blocked without it.",
 "<b>One design choice to approve or challenge.</b> The same small matrices are used for each of the 20 address bits, as well as at every loop. That is what lets one set of weights run at any address width. A version with fully free matrices learned the task but stayed too tangled to certify.",
-"<b>How the power is given.</b> The network reads k one binary digit per loop, lowest first. If you would rather have all 64 digits present in the tokens from the start, tell me."],
-"train":"Batches held 16 to 64 items with random distinct addresses, and 1 to 8 loops. The first stage started from random dense weights with two heads and learned the task in 873 steps, about 11 seconds. Later stages added noise and a penalty on state values strictly between −1 and 1, dropped the second head, whose attention was almost uniform, and pruned small weights with retraining from 198 nonzero weights to 61. Rounding made one more zero. Ten items never appeared in training."}
+"<b>How the power is given.</b> The network reads k one binary digit per loop, lowest first. If you would rather have all 64 digits present in the tokens from the start, tell me."
+],
+"train": "Batches held 16 to 64 items with random distinct addresses, and 1 to 8 loops. The first stage started from random dense weights with two heads and learned the task in 873 steps, about 11 seconds. Later stages added noise and a penalty on state values strictly between −1 and 1, dropped the second head, whose attention was almost uniform, and pruned small weights with retraining from 198 nonzero weights to 61. Rounding made one more zero. Ten items never appeared in training."
+}
