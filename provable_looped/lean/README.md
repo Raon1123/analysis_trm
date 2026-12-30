@@ -27,4 +27,6 @@ Independent check (tools ship with the Lean toolchain):
     for m in Model Check Load Sound Main File; do leanchecker PermPow.$m; done
     leanexport PermPow.File -- PermPow.published_million_decoded > pm.export   # then run nanoda_bin on it
 
+`PermPow/Limits.lean` holds the exact limits (explained in `../LIMITS.md`). `published_threshold`: with 64 loops the network is right for all item sets with distinct `W`-bit addresses, all permutations and all `k < 2^64` if and only if `W <= 1442094760`. `published_capacity`: `W` bits serve `n` items if and only if `n <= 2^W`.
+
 What it does not cover: floating point. The theorem is about real arithmetic.

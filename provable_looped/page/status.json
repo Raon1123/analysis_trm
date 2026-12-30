@@ -1,5 +1,5 @@
 {
-"updated": "Last updated 30 December 2026: all ten-item permutations checked, audit finished.",
+"updated": "Last updated 30 December 2026: exact breaking point proved.",
 "rows": [
 [
 "The weights came from gradient descent. The only target was the final answer. Later stages also penalised intermediate values that were not close to ±1, without saying what they should mean. Then every weight was rounded to a multiple of 1/4",
@@ -12,7 +12,12 @@
 1
 ],
 [
-"The same theorem for any items with distinct addresses of up to 2²⁶ bits each, and any power below 2^T for T loops",
+"The exact limit, proved from both sides. With 64 loops the network is right for all items with distinct W-bit addresses, all permutations and all powers below 2⁶⁴ <b>exactly when W is at most 1,442,094,760</b>. One bit more and there is a permutation it gets wrong",
+"Proved",
+1
+],
+[
+"At 20 address bits it handles all 1,048,576 items the addresses can name. No network with 20 output bits can handle more",
 "Proved",
 1
 ],
@@ -38,11 +43,6 @@
 ],
 [
 "Same recipe from one script, success rate over at least 20 seeds",
-"In progress",
-0
-],
-[
-"Proof of where it stops being right",
 "In progress",
 0
 ]
