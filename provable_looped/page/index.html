@@ -36,7 +36,7 @@ ol,ul{padding-inline-start:22px;margin:0 0 12px;max-width:70ch}li{margin-bottom:
 footer{padding:36px 0 60px}
 </style></head><body>
 <header class="w"><h1>A trained transformer that raises any permutation to any power</h1>
-<p>One small block, applied once per binary digit of the exponent. 60 nonzero weights, found by gradient descent from random starts. It never trained on more than 64 items at a time.</p></header>
+<p>One small block, applied once per binary digit of the exponent. 60 nonzero weights, found by gradient descent and then rounded, and proved right for every permutation of up to a million items and every power below 2⁶⁴. It never trained on more than 64 items at a time.</p></header>
 <div class="demo"><div class="w g"><div>
 <div class="f"><label for="n">Number of items (2 to 600)</label><input id="n" type="number" min="2" max="600" value="24"><div class="r"><button id="shuf">Shuffle</button><button id="cyc">One long cycle</button></div></div>
 <div class="f"><label for="perm">Permutation: where items 0, 1, 2… go</label><textarea id="perm" spellcheck="false"></textarea></div>
@@ -49,9 +49,9 @@ footer{padding:36px 0 60px}
 <section><h2>What you should know, and what I need from you</h2>
 <ol id="needs"></ol></section>
 <section><h2>How it works, read off the weights</h2>
-<p>Each token holds five numbers per address bit. After training they are always exactly +1 or −1. One channel stores where the item goes under the current power σ^(2^t), one stores the answer so far, and three hold copies of the item's own address.</p>
+<p>Each token holds five numbers per address bit. With the rounded weights they are exactly +1 or −1 after every loop. One channel stores where the item goes under the current power σ^(2^t), one stores the answer so far, and three hold copies of the item's own address.</p>
 <p>In every loop, token i looks up the token it currently points to, p(i), and reads two things there: where that token points, which gives the squared permutation, and that token's answer so far. If the current digit of k is 1 it keeps the second value, otherwise it keeps its own. That is repeated squaring with a single attention head. It works because powers of the same permutation can be composed in either order.</p>
-<p>No loss term described any of this. The network was only told the final answer. With T loops the largest power is 2^T − 1, and one lookup per loop can at most double the reach, so nothing slower than doubling could have fit the data.</p></section>
+<p>Nothing in training named these roles. The network was shown final answers, and in later stages it was also pushed to keep its state close to ±1.</p></section>
 <section><h2>All the weights</h2><p>Each number is a multiple of 1/4. Rounding moved no weight by more than 0.124 (average 0.056). Rows are outputs, columns are inputs; blank cells are zero.</p><div class="mats" id="mats"></div></section>
 <section><h2>How it was trained</h2><p id="train"></p></section>
 </main><footer class="w"><p>Code, weights, training lineage and proof: <a href="https://github.com/Raon1123/analysis_trm/pull/14">pull request 14 in Raon1123/analysis_trm</a>, folder <code>provable_looped</code>.</p><small id="upd"></small></footer>
