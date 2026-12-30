@@ -29,4 +29,6 @@ Independent check (tools ship with the Lean toolchain):
 
 `PermPow/Limits.lean` holds the exact limits (explained in `../LIMITS.md`). `published_threshold`: with 64 loops the network is right for all item sets with distinct `W`-bit addresses, all permutations and all `k < 2^64` if and only if `W <= 1442094760`. `published_capacity`: `W` bits serve `n` items if and only if `n <= 2^W`.
 
+`PermPow/Seeds.lean` (not in the default build; `lake build Seeds`, about 2 minutes) gives the same theorem for 14 other networks from the seed study.
+
 What it does not cover: floating point. The theorem is about real arithmetic.

@@ -1,5 +1,5 @@
 {
-"updated": "Last updated 30 December 2026: sealed data scored, zero errors.",
+"updated": "Last updated 30 December 2026: seed study finished. Every planned check is complete.",
 "rows": [
 [
 "The weights came from gradient descent. The only target was the final answer. Later stages also penalised intermediate values that were not close to ±1, without saying what they should mean. Then every weight was rounded to a multiple of 1/4",
@@ -42,9 +42,14 @@
 1
 ],
 [
-"Same recipe from one script, success rate over at least 20 seeds",
-"In progress",
-0
+"How often the recipe works, from one script with settings fixed beforehand: of 24 seeds, 15 end in rounded weights that pass the exact check, 5 more in networks that are right but store their state in a way that check does not cover, and 4 fail",
+"15 of 24",
+1
+],
+[
+"Of those 15 other networks, 14 also have their own Lean proof for up to 1,048,576 items and powers below 2⁶⁴. Seed 17, the smallest with 39 nonzero weights, passes only the Python check",
+"Proved",
+1
 ]
 ],
 "needs": [
@@ -54,5 +59,5 @@
 "<b>How the power is given.</b> The network reads k one binary digit per loop, lowest first. If you would rather have all 64 digits present in the tokens from the start, tell me.",
 "<b>The page demo is an illustration, not part of the proof.</b> It runs the same weights in ordinary double precision. The theorem is about exact arithmetic and says nothing about floating point."
 ],
-"train": "Batches held 16 to 64 items with random distinct addresses, and 1 to 8 loops. The first stage started from random dense weights with two heads and reached 93% training accuracy at 6 loops in 873 steps, about 10 seconds. It reruns bit for bit from its seed. Later stages added noise and a penalty on state values not close to ±1, dropped the second head, whose attention was almost uniform, and pruned small weights with retraining from 198 nonzero weights to 61. One of those stages was stopped by hand. Rounding made one more weight zero. Ten items never appeared in training."
+"train": "Batches held 16 to 64 items with random distinct addresses, and 1 to 8 loops. The first stage started from random dense weights with two heads and reached 93% training accuracy at 6 loops in 873 steps, about 10 seconds. It reruns bit for bit from its seed. Later stages added noise and a penalty on state values not close to ±1, dropped the second head, whose attention was almost uniform, and pruned small weights with retraining from 198 nonzero weights to 61. One of those stages was stopped by hand. Rounding made one more weight zero. Ten items never appeared in training. A single script now does all of this without help. It takes about 4 minutes per seed on one processor core, and all 20 networks it got right use the same lookup as the published one."
 }

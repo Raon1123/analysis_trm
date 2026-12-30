@@ -14,3 +14,14 @@ needs = ["weights"]
 name = "weights"
 path = "../weights/weights.json"
 text = true
+
+# Not built by default (about 2 minutes): `lake build Seeds`
+[[lean_lib]]
+name = "Seeds"
+roots = ["PermPow.Seeds"]
+needs = ["seedweights"]
+
+[[input_dir]]
+name = "seedweights"
+path = "../replication"
+text = true
