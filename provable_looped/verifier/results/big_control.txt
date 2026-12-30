@@ -1,0 +1,37 @@
+# bad_D.json: D[1][0] changed from -4 to 4;  bad_Q.json: Q[0][2] changed from 11 to 1
+$ ./big n1e6_1.txt --weights bad_D.json
+problem n1e6_1.txt: n 1000000 W 20 exponents 1; T 64 mode shortcut sample 0 memo 1 weights_fnv 9c0dd7c00741c02e (read in 0.1 s)
+  k=14672237739430766970: loop 1: a new state is not proved to be an exact lattice point
+k=14672237739430766970: tokens right 0 wrong 0 undecided 1000000; bits wrong 0 undecided 20000000; smallest |output| 0.0000; largest non-target weight bound 1.41e-09; brute-compared token-loops 0; 0.5 s (shortcut 0.2, brute 0.0)
+TOTAL n 1000000 exponents 1 tokens 1000000 right 0 wrong 0 undecided 1000000 bits_wrong 0 bits_undecided 20000000 smallest |output| 0.0000 brute-compared token-loops 0 disagreements 0 generic 0 wall 0.6 s
+RESULT NOT ALL RIGHT
+$ ./big n100_1.txt --weights bad_D.json --mode both
+problem n100_1.txt: n 100 W 20 exponents 2; T 64 mode both sample 0 memo 1 weights_fnv 9c0dd7c00741c02e (read in 0.0 s)
+  k=6411558089372824678: loop 1: a new state is not proved to be an exact lattice point
+  evaluated with generic interval states instead
+k=6411558089372824678: tokens right 1 wrong 99 undecided 0; bits wrong 381 undecided 0; smallest |output| 22.7500; largest non-target weight bound 4.94e-10; brute-compared token-loops 100; 0.1 s (shortcut 0.0, brute 0.0)
+  k=8018994248470495084: loop 2: a new state is not proved to be an exact lattice point
+  evaluated with generic interval states instead
+k=8018994248470495084: tokens right 1 wrong 99 undecided 0; bits wrong 381 undecided 0; smallest |output| 22.7500; largest non-target weight bound 4.94e-10; brute-compared token-loops 200; 0.1 s (shortcut 0.0, brute 0.0)
+TOTAL n 100 exponents 2 tokens 200 right 2 wrong 198 undecided 0 bits_wrong 762 bits_undecided 0 smallest |output| 22.7500 brute-compared token-loops 300 disagreements 0 generic 1 wall 0.3 s
+RESULT NOT ALL RIGHT
+$ ./big n100_1.txt --weights bad_Q.json
+problem n100_1.txt: n 100 W 20 exponents 2; T 64 mode shortcut sample 0 memo 1 weights_fnv 044afe74e4832736 (read in 0.0 s)
+  k=6411558089372824678: loop 0: non-target weight bound exceeds 1
+  evaluated with generic interval states instead
+k=6411558089372824678: tokens right 0 wrong 100 undecided 0; bits wrong 384 undecided 0; smallest |output| 22.7500; largest non-target weight bound 0; brute-compared token-loops 0; 0.1 s (shortcut 0.0, brute 0.0)
+  k=8018994248470495084: loop 0: non-target weight bound exceeds 1
+  evaluated with generic interval states instead
+k=8018994248470495084: tokens right 1 wrong 99 undecided 0; bits wrong 328 undecided 0; smallest |output| 22.7500; largest non-target weight bound 0; brute-compared token-loops 0; 0.1 s (shortcut 0.0, brute 0.0)
+TOTAL n 100 exponents 2 tokens 200 right 1 wrong 199 undecided 0 bits_wrong 712 bits_undecided 0 smallest |output| 22.7500 brute-compared token-loops 0 disagreements 0 generic 1 wall 0.3 s
+RESULT NOT ALL RIGHT
+$ ./big n100_1.txt --mode both --inject-fault
+problem n100_1.txt: n 100 W 20 exponents 2; T 64 mode both sample 0 memo 1 weights_fnv cb5df598a2fa9f0b (read in 0.0 s)
+  k=6411558089372824678: loop 6: more than two key values at one bit
+  evaluated with generic interval states instead
+k=6411558089372824678: tokens right 100 wrong 0 undecided 0; bits wrong 0 undecided 0; smallest |output| 22.7500; largest non-target weight bound 4.94e-10; brute-compared token-loops 600; 0.2 s (shortcut 0.0, brute 0.0)
+  k=8018994248470495084: loop 6: more than two key values at one bit
+  evaluated with generic interval states instead
+k=8018994248470495084: tokens right 100 wrong 0 undecided 0; bits wrong 0 undecided 0; smallest |output| 22.7500; largest non-target weight bound 4.94e-10; brute-compared token-loops 600; 0.1 s (shortcut 0.0, brute 0.0)
+TOTAL n 100 exponents 2 tokens 200 right 200 wrong 0 undecided 0 bits_wrong 0 bits_undecided 0 smallest |output| 22.7500 brute-compared token-loops 1200 disagreements 2 generic 1 wall 0.3 s
+RESULT SHORTCUT AND BRUTE FORCE DISAGREE

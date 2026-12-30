@@ -1,0 +1,7 @@
+exp: all enclosures contain the mpmath value; {'L': 12292, 'T': 12289, 'G': 100599} largest width in units of 2^-62: {'L': 32, 'G': 36}
+trace: 60 networks (8 published weights, 52 damaged), 15125 values all inside their enclosures, 2611 of them strictly inside (-1,1); widest enclosure 2.89e-08
+n=5: permutations 120, (sigma,k) runs 471, loops 767, loops including one T=64 run each 8447
+n=6: permutations 720, (sigma,k) runs 3271, loops 5727, loops including one T=64 run each 51807
+n=7: permutations 5040, (sigma,k) runs 31333, loops 67263, loops including one T=64 run each 389823
+n=10: permutations 3628800, (sigma,k) runs 39020911, loops 111154047, loops including one T=64 run each 343397247
+bigcontrol: 120 corruptions, n=60, 2 exponents: {'wrong': 85, 'right': 34, 'undecided_only': 1, 'generic': 75, 'same': 120, 'dis': 0}
