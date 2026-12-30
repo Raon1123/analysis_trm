@@ -1,0 +1,21 @@
+Sealed test set, address width W = 20. One set of three .npz files per size n (C = number of cases).
+Arrays are little-endian and row-major. Item i of case c is at column i.
+
+inputs_n{n}.npz
+  addr       uint32 [C, n]     address of item i (distinct, below 2^20)
+  next_addr  uint32 [C, n]     address of sigma(item i), so the pairs (addr, next_addr) are the permutation
+  exponents  uint64 [C, 4]     k; column order: uniform64, dense_ones, small, random_bit_length
+answers_n{n}.npz
+  answers    uint32 [C, 4, n]  answers[c, e, i] = addr(sigma^k(i)) with k = exponents[c, e]
+kinds_n{n}.npz
+  kind       uint8  [C]        index into kind_names
+  random_addr bool  [C]        True: random distinct 20-bit addresses; False: addr = 0..n-1
+Every .npz also has "salt": 32 random bytes, so its hash cannot be matched by guessing. Ignore it.
+
+uniform64          uniform on [0, 2^64)
+dense_ones         2^64 - 1 with 0 to 3 binary digits cleared
+small              uniform on [0, 1000)
+random_bit_length  bit length uniform on 1..64, top digit set, the rest uniform
+bit_flip           address x goes to x XOR 2^b if that address is present, else x is fixed
+coprime            cycles whose lengths are powers of distinct primes; leftover items are fixed
+two_cycles         n/4 to n/2 disjoint swaps; leftover items are fixed
