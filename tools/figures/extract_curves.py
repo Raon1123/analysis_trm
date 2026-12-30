@@ -4,10 +4,13 @@ Usage (from the repository root):
 
     CUDA_VISIBLE_DEVICES="" uv run --frozen --no-sync python -m tools.figures.extract_curves \
         --families tools/figures/families/pilot.yaml --out <new or empty dir> \
-        [--jobs 4] [--verify-after] [--max-out-mb 200] [--only <family id> ...]
+        [--jobs 4] [--verify-after] [--max-out-mb 200] [--only <family id> ...] [--scan-cache DIR]
 
 Read-only: every ``*.wandb`` file is opened with mode "rb" (hashing and
-scanning through ``tools.figures.wandb_ro``). Nothing is written outside --out.
+scanning through ``tools.figures.wandb_ro``). Nothing is written outside --out,
+except in the --scan-cache directory when that option is given. It keeps the scan
+result of each file, keyed by the file's sha256 (computed on every run), the metric
+names, the train stride and the code. A hit skips only the scan.
 
 Exit codes: 0 ok; 1 a loud failure (message names the runs); 2 usage or input
 error; 3 --out exists and is not empty; 4 SOURCE CHANGED.
@@ -30,6 +33,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -222,6 +226,53 @@ def discover(wandb_root: str) -> tuple[list[str], list[str]]:
 
 # ----------------------------------------------------------------------------- scanning
 
+SCAN_FIELDS = ("last_step", "truncated", "eval_rows", "train_rows", "n_eval_points",
+               "n_train_points")
+
+
+def scan_code_id() -> str:
+    """Hash of the code that decides a scan result; part of every cache key."""
+    import google.protobuf
+    import wandb
+
+    return json.dumps([sha256_file(__file__), sha256_file(wandb_ro.__file__),
+                       wandb.__version__, google.protobuf.__version__])
+
+
+def cache_load(path: Path) -> dict | None:
+    """The stored scan result, or None for anything missing, damaged or unexpected."""
+    try:
+        digest, _, body = path.read_bytes().partition(b"\n")
+        if digest.decode("ascii") != sha256_bytes(body):
+            return None
+        d = json.loads(body)
+        if d["key"] != path.stem:
+            return None
+        res = {k: d[k] for k in SCAN_FIELDS}
+        for k in ("eval_rows", "train_rows"):
+            res[k] = [tuple(row) for row in res[k]]
+        return res
+    except Exception:
+        return None
+
+
+def cache_store(path: Path, res: dict) -> str:
+    """Write atomically; return "" or the reason it could not be written."""
+    tmp = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        body = json.dumps({"key": path.stem, **res}).encode("ascii")
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-")
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(sha256_bytes(body).encode("ascii") + b"\n" + body)
+        os.replace(tmp, path)
+        return ""
+    except OSError as exc:
+        if tmp:
+            Path(tmp).unlink(missing_ok=True)
+        return repr(exc)
+
+
 def scan_one(task: dict) -> dict:
     """Hash, scan, re-stat (and optionally re-hash) one run directory."""
     out = dict(task)
@@ -234,6 +285,38 @@ def scan_one(task: dict) -> dict:
     out.update(wandb_file=f, wandb_bytes=st0.st_size, mtime_before=st0.st_mtime_ns,
                size_before=st0.st_size)
     out["sha_before"] = sha256_file(f)
+    entry, res = None, None
+    if task.get("scan_cache"):
+        key = json.dumps([out["sha_before"], sorted(task["eval_metrics"]),
+                          sorted(task["train_metrics"]), int(task["train_stride"]),
+                          task["scan_code"]])
+        entry = Path(task["scan_cache"], sha256_bytes(key.encode("utf-8")) + ".json")
+        res = cache_load(entry)
+        out["cache_hit"] = res is not None
+    scanned = res is None
+    cacheable = True
+    if scanned:
+        res, cacheable = scan_rows(f, task)
+    st1 = os.stat(f)
+    out.update(mtime_after=st1.st_mtime_ns, size_after=st1.st_size)
+    out["sha_after"] = sha256_file(f) if task.get("verify_after") else ""
+    # store only if the bytes that were scanned are the bytes that were hashed
+    if (entry and scanned and cacheable
+            and (st1.st_mtime_ns, st1.st_size) == (st0.st_mtime_ns, st0.st_size)
+            and (out["sha_after"] or sha256_file(f)) == out["sha_before"]):
+        out["cache_error"] = cache_store(entry, res)
+    if res["truncated"]:  # the message names the path, so it is not stored
+        t = res["truncated"]
+        msg = str(wandb_ro.TruncatedRun(f, t["bytes_read"], t["file_size"], t["cause"]))
+        res = dict(res, truncated={"bytes_read": t["bytes_read"], "file_size": t["file_size"],
+                                   "msg": msg})
+    out.update(res)
+    return out
+
+
+def scan_rows(f: str, task: dict) -> tuple[dict, bool]:
+    """Scan one file: (the SCAN_FIELDS, False if a read error makes them unfit to keep)."""
+    cacheable = True
     eval_keys = set(task["eval_metrics"])
     train_keys = set(task["train_metrics"])
     stride = int(task["train_stride"])
@@ -258,17 +341,14 @@ def scan_one(task: dict) -> dict:
                 if last_train is None or step >= last_train[0]:
                     last_train = (step, tr)
     except wandb_ro.TruncatedRun as exc:
-        truncated = {"bytes_read": exc.bytes_read, "file_size": exc.file_size, "msg": str(exc)}
+        truncated = {"bytes_read": exc.bytes_read, "file_size": exc.file_size, "cause": exc.cause}
+        cacheable = not isinstance(exc.__cause__, (OSError, MemoryError))
     if last_train is not None and last_train[0] % stride != 0:
         for k, v in last_train[1].items():
             train_rows.append((last_train[0], k, v))
-    st1 = os.stat(f)
-    out.update(mtime_after=st1.st_mtime_ns, size_after=st1.st_size)
-    out["sha_after"] = sha256_file(f) if task.get("verify_after") else ""
-    out.update(last_step=stats.get("last_step"), truncated=truncated,
-               eval_rows=eval_rows, train_rows=train_rows, n_eval_points=len(eval_steps),
-               n_train_points=len({s for s, _, _ in train_rows}))
-    return out
+    return dict(zip(SCAN_FIELDS, (stats.get("last_step"), truncated, eval_rows, train_rows,
+                                  len(eval_steps),
+                                  len({s for s, _, _ in train_rows})))), cacheable
 
 
 def run_scans(tasks: list[dict], jobs: int) -> list[dict]:
@@ -290,6 +370,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--verify-after", action="store_true")
     p.add_argument("--max-out-mb", type=float, default=200)
     p.add_argument("--only", nargs="+", default=None)
+    p.add_argument("--scan-cache", default=None, metavar="DIR",
+                   help="reuse scan results of unchanged files (writes into DIR)")
     p.add_argument("--wandb-root", default=str(DEFAULT_WANDB_ROOT), help=argparse.SUPPRESS)
     p.add_argument("--protocols", default=str(DEFAULT_PROTOCOLS), help=argparse.SUPPRESS)
     return p
@@ -350,7 +432,15 @@ def extract(a, argv: list[str]) -> int:
     print(f"discovered {len(run_dirs)} run dirs, {len(unidentified)} unidentified, "
           f"{len(tasks)} selected", file=sys.stderr)
 
+    if a.scan_cache:
+        code_id = scan_code_id()
+        for t in tasks:
+            t.update(scan_cache=a.scan_cache, scan_code=code_id)
     results = run_scans(tasks, a.jobs)
+    unwritten = [r["cache_error"] for r in results if r.get("cache_error")]
+    if unwritten:
+        print(f"warning: --scan-cache: {len(unwritten)} result(s) not stored: {unwritten[0]}",
+              file=sys.stderr)
 
     failures: list[str] = []
     changed: list[str] = []
@@ -512,6 +602,9 @@ def extract(a, argv: list[str]) -> int:
         "verify_after": bool(a.verify_after),
         "jobs": a.jobs,
     }
+    if a.scan_cache:
+        meta["scan_cache"] = {"dir": a.scan_cache,
+                              "hits": sum(bool(r.get("cache_hit")) for r in results)}
     meta_draft = json.dumps(meta, indent=1, sort_keys=True).encode("utf-8")
     total = sum(len(b) for b in outputs.values()) + len(meta_draft) + 256
     if total > a.max_out_mb * 1024 * 1024:
