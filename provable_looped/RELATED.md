@@ -50,7 +50,8 @@ with two layers, so there is no general recipe; a proof for one weight file is n
 - "First looped transformer with a machine-checked proof": verified-loopedwsp.
 - "First trained model proved to run a global algorithm at any size": Discrete Neural Algorithmic Reasoning claims this
   without a proof assistant.
-- "Every size" without the cap. Our theorem stops at about 10^6 items; two of the works above have no cap.
+- "Every size" without the cap. With 64 loops our network is right for all items with distinct W-bit addresses if and only
+  if W <= 1,442,094,760 (`LIMITS.md`). Two of the works above have no cap.
 
 **Safe, if the final theorem says it, and worded as a search result:**
 > "In a search on 30 December 2026 we found no earlier machine-checked proof that a gradient-trained *looped* (weight-tied)
@@ -77,6 +78,10 @@ Lean permutation/addition/parity Dec 2026; trained transformer certificate finit
 Lean long-range; verified trained addition any digits; permutation power by squaring transformer.
 Reference lookup (`search_works`): two queries, nothing relevant (one returned unrelated titles, the other nothing).
 
-Found in results but not opened (clone failed), so not assessed: `exlithos/lean-recurrent-looped-transformer`,
-`Sed21/learning-in-cycles`. Search snippets describe both as not about trained weights on a task.
+Judged from search summaries only, not opened (clone and README fetch failed): `exlithos/lean-recurrent-looped-transformer`
+formalises an architecture in Lean over the rationals; `Sed21/learning-in-cycles` studies which loop depths read out well.
+Neither appears to prove trained weights correct.
+The exact threshold in `LIMITS.md` had one dedicated search, which found bounds and general arguments
+([2410.01104](https://arxiv.org/abs/2410.01104) on softmax dispersion, [2603.02238](https://arxiv.org/abs/2603.02238)) but no exact threshold.
+That is too little to call it new.
 Neural GPU and Tracr papers were not opened separately. Repository-only work is poorly indexed, so "not found" is weak evidence.
