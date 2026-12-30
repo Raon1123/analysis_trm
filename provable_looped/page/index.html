@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Permutation power transformer</title>
+<meta name="claude:search" content="Results page and live demo for a tiny trained looping transformer that raises a permutation to a power. Pick a number of items and a 64-bit exponent, run the real 60 weights in the browser, and step through the loops on a ring of arrows. Also lists what is proved, what is still being checked, and every weight of the network.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#eefaf3);--dim:light-dark(#55595f,#9db5a8);--sig:light-dark(#00a862,#19c97e);--on:light-dark(#fff,#04120b);--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#d5dcd8,#23402f);--bad:light-dark(#c2261b,#ff8a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.93em}
+.w{max-width:1160px;margin:auto;padding:0 20px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);max-width:19ch}h2{font-size:28px;margin-bottom:16px}h3{font-size:18px;line-height:1.3}
+p{margin:0 0 12px;max-width:68ch}a{color:inherit;text-decoration-color:var(--sig);text-underline-offset:3px}
+header{padding:40px 0 24px}header p{margin-top:16px;font-size:18px}
+.demo{background:var(--mist);padding:28px 0 32px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:760px){.g{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:500;margin:0 0 4px}
+input,textarea,button{font:inherit;font-size:16px;color:inherit}
+input[type=text],input[type=number],textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);background:var(--bg);border-radius:6px}
+textarea{height:74px;resize:vertical}
+button{min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}
+button.go{background:var(--sig);border-color:var(--sig);color:var(--on);font-weight:600}
+:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.r{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.f{margin-bottom:14px}.f .r{margin:8px 0 0}
+input[type=range]{width:100%;height:44px;accent-color:var(--sig)}
+svg{width:100%;display:block}.big{font:500 30px/1.15 "Space Grotesk",sans-serif;margin:4px 0 6px}
+.bad{color:var(--bad)}.dim{color:var(--dim)}small{font-size:14px;color:var(--dim)}
+section{padding:44px 0 8px}
+table{border-collapse:collapse;width:100%}td,th{text-align:start;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
+.st{white-space:nowrap;font-weight:600}.done{color:var(--sig)}
+.mats{display:flex;flex-wrap:wrap;gap:24px 32px}.mats>div{max-width:100%;overflow-x:auto}.mats table{width:auto;font-variant-numeric:tabular-nums;font-size:14px}.mats td{padding:3px 7px;border:0;text-align:end;color:var(--dim)}.mats td.n{color:var(--on);background:var(--sig)}
+ol,ul{padding-inline-start:22px;margin:0 0 12px;max-width:70ch}li{margin-bottom:8px}
+footer{padding:36px 0 60px}
+</style></head><body>
+<header class="w"><h1>A trained transformer that raises any permutation to any power</h1>
+<p>One small block, applied once per binary digit of the exponent. 60 nonzero weights, found by gradient descent from random starts. It never trained on more than 64 items at a time.</p></header>
+<div class="demo"><div class="w g"><div>
+<div class="f"><label for="n">Number of items (2 to 600)</label><input id="n" type="number" min="2" max="600" value="24"><div class="r"><button id="shuf">Shuffle</button><button id="cyc">One long cycle</button></div></div>
+<div class="f"><label for="perm">Permutation: where items 0, 1, 2… go</label><textarea id="perm" spellcheck="false"></textarea></div>
+<div class="f"><label for="k">Power k (up to 2⁶⁴ − 1)</label><input id="k" type="text" inputmode="numeric" value="1000003"><div class="r"><button id="rk">Random 64-bit k</button><button class="go" id="go">Run the network</button></div></div>
+<div id="out" aria-live="polite"><p class="dim">Running…</p></div></div>
+<div><svg id="ring" viewBox="0 0 400 400" role="img" aria-label="Ring of items with an arrow from each item to where the network currently sends it"></svg>
+<label for="t" id="tl">Loop</label><input id="t" type="range" min="0" max="1" value="1"><small id="cap"></small></div></div></div>
+<main class="w">
+<section><h2>What is established so far</h2><div class="scroll"><table id="status"></table></div></section>
+<section><h2>What you should know, and what I need from you</h2>
+<ol id="needs"></ol></section>
+<section><h2>How it works, read off the weights</h2>
+<p>Each token holds five numbers per address bit. After training they are always exactly +1 or −1. One channel stores where the item goes under the current power σ^(2^t), one stores the answer so far, and three hold copies of the item's own address.</p>
+<p>In every loop, token i looks up the token it currently points to, p(i), and reads two things there: where that token points, which gives the squared permutation, and that token's answer so far. If the current digit of k is 1 it keeps the second value, otherwise it keeps its own. That is repeated squaring with a single attention head. It works because powers of the same permutation can be composed in either order.</p>
+<p>No loss term described any of this. The network was only told the final answer. With T loops the largest power is 2^T − 1, and one lookup per loop can at most double the reach, so nothing slower than doubling could have fit the data.</p></section>
+<section><h2>All the weights</h2><p>Each number is a multiple of 1/4. Rounding moved no weight by more than 0.124 (average 0.056). Rows are outputs, columns are inputs; blank cells are zero.</p><div class="mats" id="mats"></div></section>
+<section><h2>How it was trained</h2><p id="train"></p></section>
+</main><footer class="w"><p>Code, weights, training lineage and proof: <a href="https://github.com/Raon1123/analysis_trm/pull/14">pull request 14 in Raon1123/analysis_trm</a>, folder <code>provable_looped</code>.</p><small id="upd"></small></footer>
+<script id="W" type="application/json">/*WEIGHTS*/</script>
+<script id="S" type="application/json">/*STATUS*/</script>
+<script>{
+const $=i=>document.getElementById(i),w=JSON.parse($('W').textContent),st=JSON.parse($('S').textContent),S=w.S,C=w.c,B=20,H=w.heads[0];
+const esc=s=>s; // status text is written by this page's author and may hold links
+$('status').innerHTML='<tr><th>Claim</th><th>State</th></tr>'+st.rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="st ${r[2]?'done':''}">${esc(r[1])}</td></tr>`).join('');
+$('needs').innerHTML=st.needs.map(x=>`<li>${x}</li>`).join('');$('train').innerHTML=st.train;$('upd').textContent=st.updated;
+const M={'E: input to state':w.E,'e0':[w.e0],'D: digit 0, digit 1':w.D,'Q: query':H.Q,'K: key':H.K,'V: value':H.V,'O: head output':H.O,'W1: hidden layer':w.W1,'c1':[w.c1],'W2: hidden to state':w.W2,'c2':[w.c2],'U: output':[w.U],'u0':[[w.u0]]};
+$('mats').innerHTML=Object.entries(M).map(([k,m])=>`<div><h3>${k}</h3><table>${m.map(r=>'<tr>'+r.map(x=>`<td class="${x?'n':''}">${x?x/S:'·'}</td>`).join('')+'</tr>').join('')}</table></div>`).join('');
+// The network, straight from SPEC.md, in ordinary double precision.
+const mv=(m,x)=>m.map(r=>{let s=0;for(let i=0;i<r.length;i++)s+=r[i]*x[i];return s/S}),cl=z=>Math.max(-1,Math.min(1,z)),bit=(m,b)=>m>>b&1?1:-1;
+function embed(p){return p.map((q,i)=>Array.from({length:B},(_,b)=>mv(w.E,[bit(i,b),bit(q,b)]).map((z,a)=>cl(z+w.e0[a]/S))))}
+function block(x,g){const n=x.length,h=x.map(t=>t.map(v=>v.map((z,a)=>z+w.D[g][a]/S)));
+ const q=new Float64Array(n*B),k=new Float64Array(n*B),v=new Float64Array(n*B*2),e=new Float64Array(n);
+ for(let i=0;i<n;i++)for(let b=0;b<B;b++){q[i*B+b]=mv(H.Q,h[i][b])[0];k[i*B+b]=mv(H.K,h[i][b])[0];const u=mv(H.V,h[i][b]);v[(i*B+b)*2]=u[0];v[(i*B+b)*2+1]=u[1]}
+ return x.map((_,i)=>{let mx=-Infinity;for(let j=0;j<n;j++){let s=0;for(let b=0;b<B;b++)s+=q[i*B+b]*k[j*B+b];e[j]=s;if(s>mx)mx=s}
+  let Z=0;for(let j=0;j<n;j++)Z+=e[j]=Math.exp(e[j]-mx);const o=new Float64Array(B*2);
+  for(let j=0;j<n;j++){const a=e[j]/Z;if(a>1e-300)for(let c=0;c<B*2;c++)o[c]+=a*v[j*B*2+c]}
+  return h[i].map((hh,b)=>{const at=mv(H.O,[o[2*b],o[2*b+1]]),y=hh.map((z,a)=>z+at[a]),m=mv(w.W1,y).map((z,f)=>Math.max(0,z+w.c1[f]/S)),u=mv(w.W2,m);return y.map((z,a)=>cl(z+u[a]+w.c2[a]/S))})})}
+const read=x=>x.map(t=>t.reduce((s,c,b)=>s+(mv([w.U],c)[0]+w.u0/S>0?2**b:0),0)),point=x=>x.map(t=>t.reduce((s,c,b)=>s+(c[2]<0?2**b:0),0));
+let tr=null,run=0;const frame=()=>new Promise(r=>setTimeout(r));
+function truth(p,k){const n=p.length;let r=[...p.keys()],q=p;while(k){if(k&1n)r=r.map(i=>q[i]);q=q.map(i=>q[i]);k>>=1n}return r}
+async function go(){const id=++run,out=$('out');let p,k;
+ try{p=$('perm').value.trim().split(/[\s,]+/).map(Number);if(p.length<2||p.length>600)throw'Use between 2 and 600 items.';if([...p].sort((a,b)=>a-b).some((x,i)=>x!==i))throw`Each of 0 to ${p.length-1} must appear exactly once.`;
+  if(!/^\d+$/.test($('k').value.trim()))throw'The power must be a whole number, 0 or more.';k=BigInt($('k').value.trim());if(k>>64n)throw'The power must be below 2⁶⁴.'}catch(e){out.innerHTML='<p class="bad"></p>';out.firstChild.textContent=String(e);return}
+ const T=Math.max(1,k.toString(2).length),t0=performance.now();let x=embed(p);const steps=[{p:point(x),r:read(x)}];
+ for(let t=0;t<T;t++){out.innerHTML=`<p class="dim">Loop ${t+1} of ${T}…</p>`;await frame();if(id!==run)return;x=block(x,Number(k>>BigInt(t)&1n));steps.push({p:point(x),r:read(x)})}
+ const y=truth(p,k),a=steps[T].r,bad=a.filter((v,i)=>v!==y[i]).length;
+ out.innerHTML=`<p class="big ${bad?'bad':''}">${bad?bad+' wrong':'All '+p.length+' right'}</p><p>${T} loops, ${((performance.now()-t0)/1e3).toFixed(1)} s. Checked against direct composition.</p><p><code>${a.slice(0,60).join(' ')}${a.length>60?' …':''}</code></p>`;
+ tr={p,k,T,steps};$('t').max=T;$('t').value=T;draw()}
+function draw(){if(!tr)return;const n=tr.p.length,t=+$('t').value,s=tr.steps[t],R=170,N=Math.min(n,600),P=i=>{const a=2*Math.PI*i/N-Math.PI/2;return[200+R*Math.cos(a),200+R*Math.sin(a)]};let g='';const op=n<=40?.9:n<=120?.5:.22;
+ for(let i=0;i<N;i++){const[a,b]=P(i),[c,d]=P(s.r[i]);if(s.r[i]===i){g+=`<circle cx="${a}" cy="${b}" r="${n<60?8:4}" fill="none" stroke="var(--sig)" stroke-width="1.5"/>`;continue}g+=`<path d="M${a.toFixed(1)} ${b.toFixed(1)}Q200 200 ${c.toFixed(1)} ${d.toFixed(1)}" fill="none" stroke="var(--sig)" stroke-opacity="${op}" stroke-width="1.6"/>`}
+ for(let i=0;i<N;i++){const[a,b]=P(i);g+=`<circle cx="${a}" cy="${b}" r="${n<60?3.5:1.6}" fill="var(--ink)"/>`;if(n<=40){const f=1.11;g+=`<text x="${200+(a-200)*f}" y="${200+(b-200)*f+4}" font-size="12" text-anchor="middle" fill="var(--ink)">${i}</text>`}}
+ $('ring').innerHTML=g;$('tl').textContent=`After loop ${t} of ${tr.T}`;const m=tr.k&((1n<<BigInt(t))-1n);$('cap').textContent=t?`Each curve joins an item to the network's answer so far: the permutation to the power ${m}.`:'Before the first loop the answer is "stay where you are".'}
+const fill=p=>{$('perm').value=p.join(' ');$('n').value=p.length},size=()=>Math.max(2,Math.min(600,+$('n').value|0));
+const shuffle=n=>{const p=[...Array(n).keys()];for(let i=n-1;i;i--){const j=Math.random()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}return p};
+$('shuf').onclick=()=>{fill(shuffle(size()));go()};$('n').onchange=()=>{fill(shuffle(size()));go()};
+$('cyc').onclick=()=>{const s=shuffle(size()),p=[];s.forEach((x,i)=>p[x]=s[(i+1)%s.length]);fill(p);go()};
+$('rk').onclick=()=>{$('k').value=crypto.getRandomValues(new BigUint64Array(1))[0].toString();go()};$('go').onclick=go;$('t').oninput=draw;$('k').onkeydown=e=>{if(e.key==='Enter')go()};
+const h=window.claude?.hot;h?.snapshot?.(()=>({p:$('perm').value,k:$('k').value}));
+const boot=d=>{if(d?.p){$('perm').value=d.p;$('n').value=d.p.trim().split(/[\s,]+/).length;$('k').value=d.k}else fill(shuffle(24));go()};
+h?.ready?h.ready(boot):boot(h?.data);
+}</script></body></html>
