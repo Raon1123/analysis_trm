@@ -1,0 +1,27 @@
+/home/user/analysis_trm/provable_looped/prune.py:24: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  if it >= steps - 60: bad += ((lo * b['y'] <= 0).any(-1)).sum().item(); tot += B * n; un += float(reg) / 60
+4s cut 30 -> 168 wrong 0/30720 unsat 0.0000 keep
+8s cut 25 -> 143 wrong 0/30720 unsat 0.0000 keep
+12s cut 21 -> 122 wrong 0/30720 unsat 0.0000 keep
+16s cut 18 -> 104 wrong 0/30720 unsat 0.0000 keep
+20s cut 16 -> 88 wrong 2379/30720 unsat 0.4680 revert
+23s cut 9 -> 95 wrong 0/30720 unsat 0.0000 keep
+27s cut 9 -> 86 wrong 0/30720 unsat 0.0000 keep
+30s cut 8 -> 78 wrong 0/30720 unsat 0.0000 keep
+33s cut 7 -> 71 wrong 10093/30720 unsat 0.6685 revert
+36s cut 4 -> 74 wrong 0/30720 unsat 0.0000 keep
+40s cut 4 -> 70 wrong 3361/30720 unsat 0.4901 revert
+42s cut 2 -> 72 wrong 0/30720 unsat 0.0000 keep
+46s cut 2 -> 70 wrong 0/30720 unsat 0.0000 keep
+49s cut 2 -> 68 wrong 0/30720 unsat 0.0000 keep
+53s cut 2 -> 66 wrong 0/30720 unsat 0.0058 keep
+57s cut 2 -> 64 wrong 0/30720 unsat 0.0216 revert
+60s cut 1 -> 65 wrong 0/30720 unsat 0.0000 keep
+63s cut 1 -> 64 wrong 0/30720 unsat 0.0000 keep
+67s cut 1 -> 63 wrong 0/30720 unsat 0.0039 keep
+70s cut 1 -> 62 wrong 0/30720 unsat 0.0000 keep
+74s cut 1 -> 61 wrong 66/30720 unsat 0.2540 revert
+77s cut 1 -> 61 wrong 26/30720 unsat 0.2383 revert
+81s cut 1 -> 61 wrong 0/30720 unsat 0.0043 keep
+end 61

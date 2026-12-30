@@ -1,0 +1,28 @@
+/home/user/analysis_trm/provable_looped/stabil.py:30: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  if it % 500 == 499: print(it + 1, f'acc {ema:.4f} noise {noise:.2f} T {Tm} loss {loss.item():.5f} unsat {float(reg):.4f} {time.time()-t0:.0f}s', flush=True); torch.save(dict(sd=m.state_dict(), cfg=ck['cfg'], origin=a.ckpt), a.out)
+500 acc 0.9933 noise 0.05 T 4 loss 0.00001 unsat 0.5149 6s
+1000 acc 1.0000 noise 0.06 T 4 loss 0.00001 unsat 0.0003 13s
+1500 acc 1.0000 noise 0.07 T 4 loss 0.00000 unsat 0.0000 19s
+2000 acc 1.0000 noise 0.07 T 4 loss 0.00000 unsat 0.0000 24s
+2500 acc 1.0000 noise 0.08 T 5 loss 0.00000 unsat 0.0000 30s
+3000 acc 1.0000 noise 0.09 T 5 loss 0.00000 unsat 0.0000 37s
+3500 acc 1.0000 noise 0.09 T 5 loss 0.00000 unsat 0.0000 44s
+4000 acc 1.0000 noise 0.10 T 5 loss 0.00000 unsat 0.0000 50s
+4500 acc 1.0000 noise 0.10 T 5 loss 0.00000 unsat 0.0000 55s
+5000 acc 1.0000 noise 0.11 T 5 loss 0.00000 unsat 0.0000 61s
+5500 acc 1.0000 noise 0.12 T 5 loss 0.00000 unsat 0.0000 67s
+6000 acc 1.0000 noise 0.12 T 5 loss 0.00000 unsat 0.0000 73s
+6500 acc 1.0000 noise 0.13 T 6 loss 0.00000 unsat 0.0000 79s
+7000 acc 1.0000 noise 0.14 T 6 loss 0.00000 unsat 0.0000 86s
+7500 acc 1.0000 noise 0.14 T 6 loss 0.00000 unsat 0.0000 93s
+8000 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0001 101s
+8500 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 107s
+9000 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 114s
+9500 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 121s
+10000 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 128s
+10500 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 135s
+11000 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 144s
+11500 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 152s
+12000 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 160s
+12500 acc 1.0000 noise 0.15 T 6 loss 0.00000 unsat 0.0000 167s
