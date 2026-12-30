@@ -1,0 +1,63 @@
+{
+"updated": "Last updated 30 December 2026: seed study finished. Every planned check is complete.",
+"rows": [
+[
+"The weights came from gradient descent. The only target was the final answer. Later stages also penalised intermediate values that were not close to ±1, without saying what they should mean. Then every weight was rounded to a multiple of 1/4",
+"Done",
+1
+],
+[
+"Lean 4 theorem about the rounded weights: every permutation of up to 1,000,000 items, every power below 2⁶⁴, 64 loops, in exact real arithmetic with the real softmax. No <code>sorry</code>, only the three standard axioms",
+"Proved",
+1
+],
+[
+"The exact limit, proved from both sides. With 64 loops the network is right for all items with distinct W-bit addresses, all permutations and all powers below 2⁶⁴ <b>exactly when W is at most 1,442,094,760</b>. One bit more and there is a permutation it gets wrong",
+"Proved",
+1
+],
+[
+"At 20 address bits it handles all 1,048,576 items the addresses can name. No network with 20 output bits can handle more",
+"Proved",
+1
+],
+[
+"The Lean kernel also checks that the weights in the theorem, written out again, are the text of <code>weights.json</code>",
+"Proved",
+1
+],
+[
+"Second opinion on the proof: an independent checker (nanoda) accepts it with everything it depends on, and a hostile audit found no gap in the theorem",
+"Done",
+1
+],
+[
+"Independent exact run on all 3,628,800 permutations of ten items and every distinct power: 39,020,911 runs, plus one random 64-bit power for each permutation. 0 wrong, 0 undecided",
+"Done",
+1
+],
+[
+"Sealed permutations, drawn and locked by hash before scoring and scored once: 200 of 100 items, 20 of 10,000 and 3 of 1,000,000, with 4 powers each. 12,880,000 item answers, 0 wrong, 0 undecided",
+"Done",
+1
+],
+[
+"How often the recipe works, from one script with settings fixed beforehand: of 24 seeds, 15 end in rounded weights that pass the exact check, 5 more in networks that are right but store their state in a way that check does not cover, and 4 fail",
+"15 of 24",
+1
+],
+[
+"Of those 15 other networks, 14 also have their own Lean proof for up to 1,048,576 items and powers below 2⁶⁴. Seed 17, the smallest with 39 nonzero weights, passes only the Python check",
+"Proved",
+1
+]
+],
+"needs": [
+"<b>What is new here, stated narrowly.</b> We know of no earlier machine-checked proof that a trained <em>looping</em> softmax transformer is right on a <em>long-range</em> task. The broader “first trained transformer proved right on every input” would be wrong: <a href='https://github.com/LeeMarshall1113/weight-space-lab'>weight-space-lab</a> (21 November 2026) already has Lean theorems that trained softmax transformers are right at every input length, for a local task and without looping. The notes are in <code>RELATED.md</code>. The search should be repeated just before submission.",
+"<b>Your separate Lean project on this task</b>, if you want the statements to match its conventions. Nothing is blocked without it.",
+"<b>One design choice to approve or challenge.</b> The same small matrices are used for each of the 20 address bits, as well as at every loop. That is what lets one set of weights run at any address width. A version with fully free matrices learned the task but stayed too tangled to certify.",
+"<b>How the power is given.</b> The network reads k one binary digit per loop, lowest first. If you would rather have all 64 digits present in the tokens from the start, tell me.",
+"<b>The page demo is an illustration, not part of the proof.</b> It runs the same weights in ordinary double precision. The theorem is about exact arithmetic and says nothing about floating point."
+],
+"train": "Batches held 16 to 64 items with random distinct addresses, and 1 to 8 loops. The first stage started from random dense weights with two heads and reached 93% training accuracy at 6 loops in 873 steps, about 10 seconds. It reruns bit for bit from its seed. Later stages added noise and a penalty on state values not close to ±1, dropped the second head, whose attention was almost uniform, and pruned small weights with retraining from 198 nonzero weights to 61. One of those stages was stopped by hand. Rounding made one more weight zero. Ten items never appeared in training. A single script now does all of this without help. It takes about 4 minutes per seed on one processor core, and all 20 networks it got right use the same lookup as the published one."
+}

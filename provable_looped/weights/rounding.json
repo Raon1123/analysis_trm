@@ -1,0 +1,620 @@
+{
+ "S": 4,
+ "parameters": 198,
+ "nonzero_before": 61,
+ "nonzero_after": 60,
+ "max_moved": 0.123835,
+ "mean_moved": 0.05588257377049181,
+ "weights": [
+  {
+   "matrix": "E",
+   "index": [
+    0,
+    0
+   ],
+   "trained": -0.965818,
+   "rounded": -1.0,
+   "moved": 0.034182
+  },
+  {
+   "matrix": "E",
+   "index": [
+    1,
+    0
+   ],
+   "trained": -0.920183,
+   "rounded": -1.0,
+   "moved": 0.079817
+  },
+  {
+   "matrix": "E",
+   "index": [
+    2,
+    1
+   ],
+   "trained": -0.999928,
+   "rounded": -1.0,
+   "moved": 7.2e-05
+  },
+  {
+   "matrix": "E",
+   "index": [
+    3,
+    0
+   ],
+   "trained": -0.990445,
+   "rounded": -1.0,
+   "moved": 0.009555
+  },
+  {
+   "matrix": "E",
+   "index": [
+    4,
+    0
+   ],
+   "trained": -0.992516,
+   "rounded": -1.0,
+   "moved": 0.007484
+  },
+  {
+   "matrix": "e0",
+   "index": [
+    2
+   ],
+   "trained": 2.3e-05,
+   "rounded": 0.0,
+   "moved": 2.3e-05
+  },
+  {
+   "matrix": "D",
+   "index": [
+    0,
+    0
+   ],
+   "trained": 1.855466,
+   "rounded": 1.75,
+   "moved": 0.105466
+  },
+  {
+   "matrix": "D",
+   "index": [
+    0,
+    4
+   ],
+   "trained": 0.866226,
+   "rounded": 0.75,
+   "moved": 0.116226
+  },
+  {
+   "matrix": "D",
+   "index": [
+    1,
+    0
+   ],
+   "trained": -0.948958,
+   "rounded": -1.0,
+   "moved": 0.051042
+  },
+  {
+   "matrix": "D",
+   "index": [
+    1,
+    4
+   ],
+   "trained": 0.867168,
+   "rounded": 0.75,
+   "moved": 0.117168
+  },
+  {
+   "matrix": "Q",
+   "index": [
+    0,
+    0,
+    2
+   ],
+   "trained": 2.852532,
+   "rounded": 2.75,
+   "moved": 0.102532
+  },
+  {
+   "matrix": "K",
+   "index": [
+    0,
+    0,
+    0
+   ],
+   "trained": 1.058887,
+   "rounded": 1.0,
+   "moved": 0.058887
+  },
+  {
+   "matrix": "K",
+   "index": [
+    0,
+    0,
+    3
+   ],
+   "trained": 1.834107,
+   "rounded": 1.75,
+   "moved": 0.084107
+  },
+  {
+   "matrix": "K",
+   "index": [
+    0,
+    0,
+    4
+   ],
+   "trained": 1.596505,
+   "rounded": 1.5,
+   "moved": 0.096505
+  },
+  {
+   "matrix": "V",
+   "index": [
+    0,
+    0,
+    2
+   ],
+   "trained": 1.217173,
+   "rounded": 1.25,
+   "moved": 0.032827
+  },
+  {
+   "matrix": "V",
+   "index": [
+    0,
+    1,
+    1
+   ],
+   "trained": -0.741669,
+   "rounded": -0.75,
+   "moved": 0.008331
+  },
+  {
+   "matrix": "O",
+   "index": [
+    0,
+    0,
+    1
+   ],
+   "trained": 1.486138,
+   "rounded": 1.5,
+   "moved": 0.013862
+  },
+  {
+   "matrix": "O",
+   "index": [
+    0,
+    1,
+    1
+   ],
+   "trained": -0.815688,
+   "rounded": -0.75,
+   "moved": 0.065688
+  },
+  {
+   "matrix": "O",
+   "index": [
+    0,
+    2,
+    0
+   ],
+   "trained": 2.170922,
+   "rounded": 2.25,
+   "moved": 0.079078
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    0,
+    3
+   ],
+   "trained": -0.90204,
+   "rounded": -1.0,
+   "moved": 0.09796
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    1,
+    0
+   ],
+   "trained": -0.813516,
+   "rounded": -0.75,
+   "moved": 0.063516
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    1,
+    1
+   ],
+   "trained": -1.103935,
+   "rounded": -1.0,
+   "moved": 0.103935
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    1,
+    4
+   ],
+   "trained": 0.493202,
+   "rounded": 0.5,
+   "moved": 0.006798
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    3,
+    4
+   ],
+   "trained": 1.251649,
+   "rounded": 1.25,
+   "moved": 0.001649
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    4,
+    3
+   ],
+   "trained": -0.641987,
+   "rounded": -0.75,
+   "moved": 0.108013
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    5,
+    0
+   ],
+   "trained": -0.870189,
+   "rounded": -0.75,
+   "moved": 0.120189
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    5,
+    3
+   ],
+   "trained": 1.321955,
+   "rounded": 1.25,
+   "moved": 0.071955
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    6,
+    0
+   ],
+   "trained": 0.813603,
+   "rounded": 0.75,
+   "moved": 0.063603
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    6,
+    1
+   ],
+   "trained": 0.906867,
+   "rounded": 1.0,
+   "moved": 0.093133
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    6,
+    4
+   ],
+   "trained": -0.505567,
+   "rounded": -0.5,
+   "moved": 0.005567
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    7,
+    2
+   ],
+   "trained": 0.799976,
+   "rounded": 0.75,
+   "moved": 0.049976
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    8,
+    4
+   ],
+   "trained": 1.474182,
+   "rounded": 1.5,
+   "moved": 0.025818
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    9,
+    1
+   ],
+   "trained": 0.431845,
+   "rounded": 0.5,
+   "moved": 0.068155
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    10,
+    0
+   ],
+   "trained": 0.849058,
+   "rounded": 0.75,
+   "moved": 0.099058
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    10,
+    3
+   ],
+   "trained": -1.288987,
+   "rounded": -1.25,
+   "moved": 0.038987
+  },
+  {
+   "matrix": "W1",
+   "index": [
+    11,
+    2
+   ],
+   "trained": -0.772038,
+   "rounded": -0.75,
+   "moved": 0.022038
+  },
+  {
+   "matrix": "c1",
+   "index": [
+    0
+   ],
+   "trained": 1.508544,
+   "rounded": 1.5,
+   "moved": 0.008544
+  },
+  {
+   "matrix": "c1",
+   "index": [
+    4
+   ],
+   "trained": -1.477191,
+   "rounded": -1.5,
+   "moved": 0.022809
+  },
+  {
+   "matrix": "c1",
+   "index": [
+    7
+   ],
+   "trained": -1.209822,
+   "rounded": -1.25,
+   "moved": 0.040178
+  },
+  {
+   "matrix": "c1",
+   "index": [
+    9
+   ],
+   "trained": -1.183815,
+   "rounded": -1.25,
+   "moved": 0.066185
+  },
+  {
+   "matrix": "c1",
+   "index": [
+    11
+   ],
+   "trained": -1.193358,
+   "rounded": -1.25,
+   "moved": 0.056642
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    0,
+    4
+   ],
+   "trained": 1.210558,
+   "rounded": 1.25,
+   "moved": 0.039442
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    0,
+    5
+   ],
+   "trained": 1.150859,
+   "rounded": 1.25,
+   "moved": 0.099141
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    0,
+    10
+   ],
+   "trained": -1.178623,
+   "rounded": -1.25,
+   "moved": 0.071377
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    1,
+    0
+   ],
+   "trained": -0.546767,
+   "rounded": -0.5,
+   "moved": 0.046767
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    1,
+    1
+   ],
+   "trained": 0.885042,
+   "rounded": 1.0,
+   "moved": 0.114958
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    1,
+    5
+   ],
+   "trained": 1.237877,
+   "rounded": 1.25,
+   "moved": 0.012123
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    1,
+    6
+   ],
+   "trained": 1.523125,
+   "rounded": 1.5,
+   "moved": 0.023125
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    1,
+    8
+   ],
+   "trained": -0.626165,
+   "rounded": -0.75,
+   "moved": 0.123835
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    1,
+    9
+   ],
+   "trained": -0.51649,
+   "rounded": -0.5,
+   "moved": 0.01649
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    2,
+    7
+   ],
+   "trained": -1.158603,
+   "rounded": -1.25,
+   "moved": 0.091397
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    2,
+    11
+   ],
+   "trained": 1.194892,
+   "rounded": 1.25,
+   "moved": 0.055108
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    3,
+    4
+   ],
+   "trained": 1.008661,
+   "rounded": 1.0,
+   "moved": 0.008661
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    3,
+    8
+   ],
+   "trained": 0.371034,
+   "rounded": 0.25,
+   "moved": 0.121034
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    4,
+    0
+   ],
+   "trained": -0.581384,
+   "rounded": -0.5,
+   "moved": 0.081384
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    4,
+    4
+   ],
+   "trained": 1.510124,
+   "rounded": 1.5,
+   "moved": 0.010124
+  },
+  {
+   "matrix": "W2",
+   "index": [
+    4,
+    9
+   ],
+   "trained": -0.439193,
+   "rounded": -0.5,
+   "moved": 0.060807
+  },
+  {
+   "matrix": "c2",
+   "index": [
+    1
+   ],
+   "trained": -0.772285,
+   "rounded": -0.75,
+   "moved": 0.022285
+  },
+  {
+   "matrix": "c2",
+   "index": [
+    3
+   ],
+   "trained": -0.513805,
+   "rounded": -0.5,
+   "moved": 0.013805
+  },
+  {
+   "matrix": "U",
+   "index": [
+    0,
+    1
+   ],
+   "trained": -22.928917,
+   "rounded": -23.0,
+   "moved": 0.071083
+  },
+  {
+   "matrix": "u0",
+   "index": [
+    0
+   ],
+   "trained": -0.221669,
+   "rounded": -0.25,
+   "moved": 0.028331
+  }
+ ]
+}

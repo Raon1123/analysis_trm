@@ -1,0 +1,23 @@
+# all10 v1 weights_fnv cb5df598a2fa9f0b n 10 W 20 shards 360 group 1 powers 1 rand64 1 seed 20260101
+shards 0..359, 0 already in log, 360 to do, 2 threads
+20/360 shards, 41 s
+40/360 shards, 78 s
+60/360 shards, 144 s
+80/360 shards, 218 s
+100/360 shards, 281 s
+120/360 shards, 330 s
+140/360 shards, 370 s
+160/360 shards, 411 s
+180/360 shards, 452 s
+200/360 shards, 502 s
+220/360 shards, 571 s
+240/360 shards, 632 s
+260/360 shards, 680 s
+280/360 shards, 725 s
+300/360 shards, 774 s
+320/360 shards, 804 s
+340/360 shards, 841 s
+360/360 shards, 881 s
+TOTAL perms 3628800 runs 39020911 runs64 3628800 loops 343397247 tokens 426497110 bits 8529942200 tok_wrong 0 tok_und 0 bit_wrong 0 bit_und 0 runs_bad 0 tight 0 fallback 0 margin_q42 100055558127616
+smallest proved |output| = 22.750000; wall 881.1 s this call, 1761.3 thread-seconds over all shards
+RESULT ALL OUTPUTS PROVED RIGHT

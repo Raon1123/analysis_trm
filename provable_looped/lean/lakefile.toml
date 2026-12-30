@@ -1,0 +1,27 @@
+name = "PermPow"
+defaultTargets = ["PermPow"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PermPow"
+needs = ["weights"]
+
+[[input_file]]
+name = "weights"
+path = "../weights/weights.json"
+text = true
+
+# Not built by default (about 2 minutes): `lake build Seeds`
+[[lean_lib]]
+name = "Seeds"
+roots = ["PermPow.Seeds"]
+needs = ["seedweights"]
+
+[[input_dir]]
+name = "seedweights"
+path = "../replication"
+text = true

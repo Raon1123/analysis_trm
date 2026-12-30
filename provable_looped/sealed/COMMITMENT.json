@@ -1,0 +1,135 @@
+{
+  "created_utc": "2026-12-30T14:06:17Z",
+  "address_bits": 20,
+  "exponent_range": "[0, 2^64)",
+  "counts_by_size": {
+    "100": {
+      "permutations": 200,
+      "questions": 800,
+      "by_kind": {
+        "uniform": {
+          "count": 120,
+          "with_random_20_bit_addresses": 40
+        },
+        "n_cycle": {
+          "count": 20,
+          "with_random_20_bit_addresses": 7
+        },
+        "two_cycles": {
+          "count": 20,
+          "with_random_20_bit_addresses": 7
+        },
+        "coprime": {
+          "count": 20,
+          "with_random_20_bit_addresses": 7
+        },
+        "bit_flip": {
+          "count": 15,
+          "with_random_20_bit_addresses": 5
+        },
+        "identity": {
+          "count": 5,
+          "with_random_20_bit_addresses": 1
+        }
+      },
+      "with_random_20_bit_addresses": 67,
+      "exponents_per_kind": {
+        "uniform64": 200,
+        "dense_ones": 200,
+        "small": 200,
+        "random_bit_length": 200
+      }
+    },
+    "10000": {
+      "permutations": 20,
+      "questions": 80,
+      "by_kind": {
+        "uniform": {
+          "count": 8,
+          "with_random_20_bit_addresses": 3
+        },
+        "n_cycle": {
+          "count": 3,
+          "with_random_20_bit_addresses": 1
+        },
+        "two_cycles": {
+          "count": 3,
+          "with_random_20_bit_addresses": 1
+        },
+        "coprime": {
+          "count": 3,
+          "with_random_20_bit_addresses": 1
+        },
+        "bit_flip": {
+          "count": 2,
+          "with_random_20_bit_addresses": 1
+        },
+        "identity": {
+          "count": 1,
+          "with_random_20_bit_addresses": 0
+        }
+      },
+      "with_random_20_bit_addresses": 7,
+      "exponents_per_kind": {
+        "uniform64": 20,
+        "dense_ones": 20,
+        "small": 20,
+        "random_bit_length": 20
+      }
+    },
+    "1000000": {
+      "permutations": 3,
+      "questions": 12,
+      "by_kind": {
+        "uniform": {
+          "count": 1,
+          "with_random_20_bit_addresses": 0
+        },
+        "n_cycle": {
+          "count": 1,
+          "with_random_20_bit_addresses": 0
+        },
+        "two_cycles": {
+          "count": 0,
+          "with_random_20_bit_addresses": 0
+        },
+        "coprime": {
+          "count": 1,
+          "with_random_20_bit_addresses": 0
+        },
+        "bit_flip": {
+          "count": 0,
+          "with_random_20_bit_addresses": 0
+        },
+        "identity": {
+          "count": 0,
+          "with_random_20_bit_addresses": 0
+        }
+      },
+      "with_random_20_bit_addresses": 0,
+      "exponents_per_kind": {
+        "uniform64": 3,
+        "dense_ones": 3,
+        "small": 3,
+        "random_bit_length": 3
+      }
+    }
+  },
+  "cross_check": "all 892 (permutation, exponent) answers agree between cycle decomposition and repeated squaring",
+  "files_sha256": {
+    "LAYOUT.txt": "ccbb6241517f348ece89737bf5f9cc9178566b03ad9b6b30c59591b4cf1d75f3",
+    "answers_n100.npz": "ab4330dfacd5ce56e3a640e7859bfe0a53078bfbf0599d82e2698d3f5f0baa64",
+    "answers_n10000.npz": "5e534e2f0b05ff7c17b419ae19a823e3643d4c7470d5b074561bc603898e96d5",
+    "answers_n1000000.npz": "c2ed28cd56ba1b4fc16716ca640ab04aa28a157d84ab3ed2bae31061b9bccf1e",
+    "check_and_commit.py": "d9949040a16869285f4ab5496a7f25e5c352a3577797da215b3fa93b93bbb40d",
+    "generate.py": "fed91c501fa319825ee470c731e364d33b5570ff4aae42f0348a3ad5e47147aa",
+    "inputs_n100.npz": "480a762c38d24690eb60c9f41be7a8e6699bacc0b95f9ced4d6d59797b7086dc",
+    "inputs_n10000.npz": "0b581635015947e6f86c2905686209fcbec7c3fceafdfb3d40d9dd106a5d567e",
+    "inputs_n1000000.npz": "b00f1633dd6427047e5d785b746bf118e50ac5b5e13c85f0f171d118bea578ea",
+    "kinds_n100.npz": "f1f16963b680b0a84c6a7a1e52cf518e9c25aaf225b1cd9692432ca3f318fcba",
+    "kinds_n10000.npz": "71e8b805f9c3aefab6f9018e0b1e0499d4773d79370dc114667b9afa4dbe6e53",
+    "kinds_n1000000.npz": "fd9394f5ae0e4b4ef2c0dd908e4ef1979699479a4ec70901d7f69bf5304b054d"
+  },
+  "overall_sha256": "cfdd3cde37d298a29147ac80edba2777e7b2ab7cc8bf602409c9004b1b2aabaa",
+  "overall_sha256_definition": "SHA-256 of the lines '<sha256><two spaces><file name><newline>', sorted bytewise"
+}
