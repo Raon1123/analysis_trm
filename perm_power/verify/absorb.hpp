@@ -33,8 +33,8 @@ struct Comp {
   void build(const Net& N, const vector<vector<Term>>& F, const vector<char>& cls) { D = N.D; isX.assign(D, 0); for (int c = 0; c < D; c++) isX[c] = cls[c] == 2; no = F.size(); nb = (no + 7) / 8; vector<int> um(N.M, -1); cst.assign(8 * nb, 0.0);
     for (auto& f : F) for (auto& t : f) for (auto& w : N.Wout[t.first]) if (um[w.first] < 0) { um[w.first] = units.size(); units.push_back(w.first); }
     std::map<pair<int, int>, int> id; auto in = [&](int k, int c) { auto it = id.find({k, c}); if (it != id.end()) return it->second; int q = ni++; id[{k, c}] = q; inK.push_back(k); inC.push_back(c); return q; };
-    // exact: every coefficient is an integer multiple of den^-3 >= 2^-24 and every partial sum is checked to be below 2^20, so doubles hold them exactly
-    if (N.den > 256) die("absorb: den <= 256 needed"); 
+    // exact: every coefficient is an integer multiple of den^-3 >= 2^-30 and every partial sum is checked to be below 2^20 (50 bits), so doubles hold them exactly
+    if (N.den > 1024) die("absorb: den <= 1024 needed"); 
     auto yrow = [&](const vector<Term>& f, std::map<int, double>& out) { for (auto& t : f) { { double& e = out[in(0, t.first)]; e = chk(e + t.second); } for (int h = 0; h < N.H; h++) for (auto& o : N.OV[h][t.first]) { double& e = out[in(1 + h, o.first)]; e = chk(e + chk(t.second * o.second)); } } };
     vector<std::map<int, double>> rowsA, rowsC; for (int m : units) { rowsA.emplace_back(); yrow(N.Win[m], rowsA.back()); bin.push_back(N.bin[m]); } for (auto& f : F) { rowsC.emplace_back(); yrow(f, rowsC.back()); }
     C.assign(ni, vector<v8>(nb, bc(0.0))); Cp.assign(units.size(), vector<v8>(nb, bc(0.0))); Cn = Cp; Ain.resize(ni);
