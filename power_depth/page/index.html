@@ -43,19 +43,26 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 10p
 <div class="verdict" id="verdict" aria-live="polite"></div></div>
 </div></section>
 
-<section class="band"><div class="in"><h2 id="pt">Why no wider network helps</h2><div id="pairtext"></div><div class="pair" id="pair"></div></div></section>
+<section class="band"><div class="in"><h2 id="pt">Why no wider symmetric network helps</h2><div id="pairtext"></div><div class="pair" id="pair"></div></div></section>
 
 <section class="band alt"><div class="in"><h2>Where the work stands</h2><p class="soft">Updated <span id="when">31 December 2026</span>.</p>
 <table class="stack"><thead><tr><th>Part</th><th>Result</th><th>State</th></tr></thead><tbody id="status"></tbody></table></div></section>
 
 <section class="band"><div class="in two" style="align-items:start"><div><h2>What the theorem assumes</h2>
-<ul><li><b>Relabelling symmetry.</b> Renaming the items renames the computation. This is an assumption about the network, not about the task.</li>
-<li><b>First-order sums.</b> What attention adds up over tokens has one entry per item name, not one per pair of names. Any symmetric network narrower than n(n−3)/2 satisfies this automatically for n ≥ 9 (from a published fact on representations of S<sub>n</sub>; this step is not in Lean).</li>
-<li>Free: number of heads, channels per name, the MLP, normalisation, temperature, blank tokens, weights that depend on n, k and the layer.</li></ul></div>
-<div><h2>What it does not say</h2>
-<ul><li><b>It is not a bound on every transformer.</b> Without the symmetry, one layer of width n can add up σ(j)·e<sub>j</sub> and hold the whole permutation.</li>
-<li>With pair-indexed sums (width about n²) one symmetric layer is enough for every k.</li>
-<li>It needs n ≥ 2k. At n = 5, k = 3 a network finds the answer by elimination in one layer instead of two.</li></ul></div></div></section>
+<ul><li><b>Relabelling symmetry.</b> Renaming the items renames the computation, in every head separately. This is an assumption about the network, not about the task.</li>
+<li><b>First-order sums.</b> What attention adds up over tokens has one entry per item name, not one per pair of names.</li>
+<li>Free: number of heads, channels per name, the MLP, residuals, LayerNorm, temperature, blank tokens that carry no names, weights that depend on n, k and the layer.</li>
+<li>It is a worst-case statement over all permutations. On random σ with short cycles a network can score well past the limit.</li></ul></div>
+<div><h2>Where it is false</h2>
+<ul><li><b>Without the symmetry, two layers of width about 4√n compute σ<sup>6</sup></b>, past the limit of 5. A reviewer built this network; it makes 0 errors in 9,660 answers at n = 9 to 100.</li>
+<li>Causal masks and distance biases: order information lets one or two layers read any power at width about n.</li>
+<li>Pair-indexed sums, or heads indexed by names: one symmetric layer goes past 2, and with full pair sums reaches every k.</li>
+<li>Below n = 2k. At n = 5, k = 3 a network finds the answer by elimination in one layer instead of two.</li></ul>
+<p class="soft" style="margin-top:14px">Correction: the first version of this page said every symmetric network narrower than n(n−3)/2 meets the second assumption. That is wrong when heads are indexed by names.</p></div></div></section>
+
+<section class="band hero"><div class="in"><h2>One layer: a bound that needs no symmetry</h2>
+<div class="two" style="align-items:start"><p>For a single layer of any kind (fixed-point softmax, any heads, any MLP), reading σ<sup>k</sup> with 3 ≤ k ≤ n at even one token needs at least (n−k)! different values of the attention sum. That is about n·log₂n bits per token, and n·log₂n bits are enough for every k.</p>
+<p>For k = 2 only about log₂n bits are needed. So below roughly n·log₂n bits, one layer reaches exactly 2, as the symmetric law says. From two layers on this no longer holds, as the √n network shows. Proved in Lean: <code>one_layer_threshold</code>.</p></div></div></section>
 
 <section class="band alt"><div class="in"><h2>The factor of three is already in print</h2>
 <p>A literature search on 31 December changed how this should be framed. What I did not find in print is a lower bound for real softmax with arbitrary MLPs, the exact count ⌈log₃(2k−1)⌉ in that class, or the split between content keys and position keys.</p>
@@ -68,12 +75,13 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 10p
 {
 const $=i=>document.getElementById(i),mod=(a,n)=>((a%n)+n)%n;
 const STATUS=[
-["Lower bound, content keys","L layers on n ≥ 2k items need 2k−1 ≤ 3<sup>L</sup>. Lean theorem <code>tripling_lower</code>, standard axioms only.","done","Proved in Lean"],
-["Lower bound, position keys","L layers on n ≥ k+2 items need k ≤ 2<sup>L</sup>. Lean theorem <code>doubling_lower</code>.","done","Proved in Lean"],
-["Matching construction","One looped block, two heads, real softmax, k−1 read in balanced ternary. Runs above; Lean proof being written.","wip","In progress"],
-["Small sizes, exhaustively","Every permutation of n ≤ 16 items and every network in the class: 169 (n, k) cells in range, 0 disagree with the formulas.","done","Done"],
+["Tripling law","For n ≥ 2k the least number of layers for σ<sup>k</sup> is exactly ⌈log₃(2k−1)⌉, for the whole symmetric class and for real softmax with a ReLU MLP. Lean: <code>tripling_law</code>, <code>tripling_law_softmax</code>.","done","Proved in Lean"],
+["Doubling law","With keys tied to positions it is exactly ⌈log₂ k⌉ for n ≥ k+2. Lean: <code>doubling_law</code>, <code>doubling_law_softmax</code>.","done","Proved in Lean"],
+["Loops against layers","The same optimum. One block (10 channels per name, 2 heads, 24 hidden units) does every k and every size up to a chosen bound; only its start vector depends on k. Any fixed finite set of networks covers only as many powers as it has members.","done","Proved in Lean"],
+["One layer, no symmetry","At least (n−k)! values of the sum for 3 ≤ k ≤ n; n<sup>n</sup> are enough.","done","Proved in Lean"],
+["Small sizes, exhaustively","Every permutation and every network in the class: n ≤ 16 for both laws (169 cells), and n = 30 across the jump from 3 to 4 layers at k = 15. No disagreement.","done","Done"],
 ["Trained networks","Reach the limit and fail just past it, L = 1, 2, 3, three or more seeds, sealed data.","wip","Training"],
-["Attempts to break it","Two independent reviewers who did not write it.","wip","Next"]];
+["Attempts to break it","First reviewer: Lean statements stand, five wordings had to change (done above). Second reviewer: running.","wip","1 of 2"]];
 const NEEDS=["<b>Your separate Lean project on this task</b>, if it can be shared. Nothing waits for it.",
 "<b>GPU time, only for the repository's own transformer</b> (<code>transformers_baseline.py</code>, learned positions) at L = 3 and n ≥ 30. This machine has four CPU cores.",
 "<b>Your view on the framing.</b> Since base-3 reach is published, I suggest the claim “the 3<sup>L</sup> heuristic is an exact theorem for symmetric softmax transformers with any MLP”."];
@@ -116,13 +124,13 @@ const draw=()=>{
  lab(0,'i');if(S.k%n)lab(S.k%n,'σ^'+S.k);
  h+=`<text x="${c}" y="${c-4}" text-anchor="middle">names known</text><text x="${c}" y="${c+14}" text-anchor="middle">to token i</text>`;
  $('ring').innerHTML=h;
- $('verdict').innerHTML=`<b class="big">${right} of ${n} answers right</b><p>${ok?`σ<sup>${S.k}</sup> is inside the window after ${S.L} layer${S.L>1?'s':''} (${lo} to ${R}). This is a real softmax network running in your browser.`:`σ<sup>${S.k}</sup> is outside the window (${lo} to ${R}), so no network in the class can do it. The one running here outputs σ<sup>${R}</sup>.`}</p>`;
+ $('verdict').innerHTML=`<b class="big">${right} of ${n} answers right</b><p>${ok?`σ<sup>${S.k}</sup> is inside the window after ${S.L} layer${S.L>1?'s':''} (${lo} to ${R}). This is a real softmax network running in your browser.`:`σ<sup>${S.k}</sup> is outside the window (${lo} to ${R}), so no symmetric network can do it. The one running here outputs σ<sup>${R}</sup>.`}</p>`;
  // indistinguishable pair on a cycle
  const kk=ok?R+1:S.k,nn=Math.max(n,S.keys==='pos'?kk+2:2*kk),sv={...S};S.n=nn;S.kind='cycle';const a=makeSigma();Object.assign(S,sv);
  const i=0,u=power(a,kk,i),v=a[u],g=x=>x===u?v:x===v?u:x,b=[];a.forEach((y,x)=>b[g(x)]=g(y));
  const oa=run(a,S.L,kk,S.keys)[i],ob=run(b,S.L,kk,S.keys)[i],diff=a.map((y,x)=>y!==b[x]?x:-1).filter(x=>x>=0);
- $('pt').textContent=`Why no wider network does σ^${kk} in ${S.L} layer${S.L>1?'s':''}`;
- $('pairtext').innerHTML=`<p>These two permutations of ${nn} items differ only at the marked places. After ${S.L} layer${S.L>1?'s':''}, token ${i} is in exactly the same state in both, whatever the weights, the width or the MLP. The right answers for σ<sup>${kk}</sup>(${i}) are ${u} and ${v}, so every network in the class is wrong on at least one.</p>`;
+ $('pt').textContent=`Why no wider symmetric network does σ^${kk} in ${S.L} layer${S.L>1?'s':''}`;
+ $('pairtext').innerHTML=`<p>These two permutations of ${nn} items differ only at the marked places. After ${S.L} layer${S.L>1?'s':''}, token ${i} is in exactly the same state in both, in every network that meets the assumptions below. The right answers for σ<sup>${kk}</sup>(${i}) are ${u} and ${v}, so every network in the class is wrong on at least one.</p>`;
  $('pair').innerHTML=[[a,u,oa],[b,v,ob]].map(([p,want,got],x)=>`<div><h3>σ${x?'′':''}: right answer ${want}</h3><p class="soft">The network above says ${got}.</p>${list(p,diff)}</div>`).join('');
 };
 for(const x of['L','k','n'])$(x).addEventListener('input',e=>{S[x]=+e.target.value;draw()});

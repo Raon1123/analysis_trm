@@ -8,14 +8,18 @@ and the item `σ i`. The network must output `(σ ^ k) i` at token `i`.
 
 Two classes of networks are defined.
 
-* `AttnNet` is the class for the **lower bound**. It is as large as we could make it: states are arbitrary, the
-  message from token `j` to token `i` is an arbitrary function of both states, and messages are summed over all tokens.
-  Softmax attention with any number of heads, any width, any normalisation and any MLP is a special case. There may be
-  any number of extra blank tokens. Weights may depend on `n`, on `k` and on the layer.
-  Two things are assumed:
+* `AttnNet` is the class for the **lower bound**. States are arbitrary, the message from token `j` to token `i` is an
+  arbitrary function of both states, and messages are summed over all tokens. There may be any number of blank tokens
+  that carry no names. Weights may depend on `n`, on `k`, on the number of layers and on the layer. Two assumptions
+  carry the result:
   1. *Relabelling symmetry*: renaming the items renames the computation (the `_equiv` fields).
   2. *First-order sums*: what is summed over tokens is a vector with one entry (in any group `E`) per item name,
      not one entry per pair of names. This is the type `Fin n → E` of `msg`.
+  Under these, softmax attention is covered with any number of heads and channels (each head symmetric by itself; its
+  normaliser is one more channel, see `Upper/ToAttn.lean`), with any MLP, residuals, and LayerNorm.
+  **Not covered**, and false there: heads indexed by names or pairs of names, tokens or blanks that stand for pairs of
+  names, causal masks, relative-position biases and RoPE, numeric positions, and networks without the symmetry.
+  `../counterexamples/` has working networks that beat the bound in these cases.
 * `SoftNet` is the class for the **upper bound**: a plain residual transformer block with real softmax
   attention and a one-hidden-layer ReLU MLP, given by matrices.
 -/
