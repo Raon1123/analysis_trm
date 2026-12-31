@@ -23,3 +23,23 @@ Record format of `.ans`: `uint32 (sigma^k)[n]`, same record order.
 | `generate.py` | - | 3552 | `c9a49c57fabde69d78dcf19c23cff36f5985292e80d2f3780c883ebcdb9c1971` |
 
 Before sealing, every `sigma` was checked to be a bijection, and the answers from cycle decomposition (Python integers) and from repeated squaring on arrays agreed on every record.
+
+## Scoring
+
+### Candidate `weights/full/net.txt`
+
+Scored once, 2026-12-31 14:52:41 to 15:04:12 UTC, by the custodian, who did not train the network. No file was rerun.
+
+- network sha256: `18e5485187cf924295d03f86b924a02a3778dded4e7e8f3b86a2f4a34f5661ab`
+- checker binary sha256: `9dac1f1d3c1a9c2127c26ec7f13c858b6adf402da5176937a91e04f73d699a22` (`checkfile`, 2 threads, default engine choice)
+- The sha256 of all four `.bin` and all four `.ans` files matched the table above, before and after the run.
+
+| file | records | items | wrong | undecided | match with `.ans` |
+|---|---|---|---|---|---|
+| `n100.bin` | 200 | 20000 | 0 | 0 | 20000 / 20000 |
+| `n10000.bin` | 20 | 200000 | 0 | 0 | 200000 / 200000 |
+| `n1000000.bin` | 3 | 3000000 | 0 | 0 | 3000000 / 3000000 |
+| `structured.bin` | 3 | 3048576 | 0 | 0 | 3048576 / 3048576 |
+| total | 226 | 6268576 | 0 | 0 | 6268576 / 6268576 |
+
+"Wrong" and "undecided" are the checker's own counts, against the expected answers it computes itself. The last column is a separate comparison: the custodian's script read the output bounds that the checker wrote in the same run, decoded each item's answer from the signs of its 20 output numbers (all strictly decided), and compared it with the sealed `.ans`. The bounds themselves come from the checker, so this comparison tests the expected answers and the final decision, not the checker's interval arithmetic.
