@@ -1,9 +1,11 @@
-# perm_power: a trained looping transformer for permutation powers, proved right in Lean
+# perm_power: complement to PR #14, permutation powers without weight sharing across address bits
 
 One weight-tied transformer block, looped, maps a permutation `sigma` and a power `k` to `sigma^k`.
 `k` is an input, and the number of items varies. Results are exploratory; nothing else in this repository is touched.
 
-PR #14 (`provable_looped/`) reached the same goal first, with 60 weights and final-answer training. `HANDOFF.md` (Korean) compares the two.
+**This is a complement to PR #14 (`provable_looped/`), which is the main result:** it came first, with 60 weights and final-answer training.
+Here the question is what happens with less built-in structure: dense matrices, no sharing across address bits, and all digits of `k` in the
+starting state. `HANDOFF.md` (Korean) compares the two.
 
 | | first version (`weights/small`) | full size |
 |---|---|---|

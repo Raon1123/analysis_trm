@@ -56,9 +56,9 @@ h3{font-size:18px;margin:0 0 8px}
 </section>
 
 <section class="band"><div class="w">
- <h2>먼저 알아둘 것: PR #14가 하루 먼저 해냈습니다</h2>
- <div class="prose"><p>같은 저장소의 <a href="https://github.com/Raon1123/analysis_trm/pull/14">PR #14</a>가 같은 목표를 먼저 이뤘고, 여러 면에서 더 강합니다. 0이 아닌 가중치가 60개뿐이고, 최종 답만 보고 배웠으며, 시드 24개 중 15개가 인증까지 갔습니다. 이 페이지의 작업은 그 결과를 모르고 진행했습니다.</p>
- <p>이 네트워크가 더하는 점은 구조를 덜 넣었다는 것입니다. #14는 이름의 비트마다 같은 가중치를 쓰고 k를 루프마다 한 자리씩 받습니다. 여기서는 밀집 행렬로 시작했고, k의 64자리를 처음에 모두 넣은 뒤 자리 이동까지 학습했습니다. 대신 학습 때 단계마다 정답을 알려 주었습니다.</p></div>
+ <h2>PR #14의 보완 결과입니다</h2>
+ <div class="prose"><p>같은 저장소의 <a href="https://github.com/Raon1123/analysis_trm/pull/14">PR #14</a>가 본 결과입니다. 같은 목표를 하루 먼저 이뤘고, 여러 면에서 더 강합니다. 0이 아닌 가중치가 60개뿐이고, 최종 답만 보고 배웠으며, 시드 24개 중 15개가 인증까지 갔습니다. 이 페이지의 작업은 그 결과를 모르고 진행했습니다.</p>
+ <p>여기서 보완하는 점은 구조를 덜 넣어도 되는지입니다. #14는 이름의 비트마다 같은 가중치를 쓰고 k를 루프마다 한 자리씩 받습니다. 여기서는 밀집 행렬로 시작했고, k의 64자리를 처음에 모두 넣은 뒤 자리 이동까지 학습했습니다. 대신 학습 때 단계마다 정답을 알려 주었습니다.</p></div>
 </div></section>
 
 <section class="plain"><div class="w">
@@ -102,7 +102,7 @@ theorem trained_net_breaks (n : ℕ) (hn : 2 ^ 20 &lt; n) (σ : Equiv.Perm (Fin 
 <section class="plain"><div class="w">
  <h2>정해 주실 것</h2>
  <ol>
-  <li><b>#14와 #17을 어떻게 함께 둘지.</b> #14를 본 결과로 쓰고, #17은 비트 공유 없이도 된다는 보완 결과로 두기를 권합니다.</li>
+  <li><b>#17을 #14와 함께 병합할지, 초안으로 남겨 둘지.</b> 서로 다른 새 폴더만 추가하므로 파일은 겹치지 않습니다.</li>
   <li><b>고정 레시피의 성공률을 끝까지 잴지.</b> #14에 이미 성공률이 있어 필수는 아닙니다. GPU가 있으면 빨라집니다.</li>
  </ol>
  <p style="margin-top:18px">TRM research 인계 문서는 <code>perm_power/HANDOFF.md</code>, 코드와 증명은 <a href="https://github.com/Raon1123/analysis_trm/pull/17">초안 PR #17</a>에 있습니다. <span id="stamp"></span></p>
