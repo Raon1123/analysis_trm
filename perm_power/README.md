@@ -19,7 +19,8 @@ No `sorry` and no `native_decide`; axioms `propext`, `Classical.choice`, `Quot.s
 - `SPEC.md` exact meaning of the network and of the weight file
 - `train/` `trace.py` (from a random start, step supervision and noise), then `certify.py` (certified fine-tuning, pruning,
   rounding), then `export.py`. The published full-size weights come from a hand-steered chain of runs (`weights/full/provenance`);
-  `recipe.sh SEED OUT` is the same idea as one fixed script. `train.py` trains with weaker supervision and does not reach the goal yet.
+  `recipe.sh SEED OUT` is the same idea as one fixed script; seed 201, its first run after it was frozen, gave `weights/seed201`
+  (4,707 non-zero weights), also proved in Lean (`Nets/Seed201.lean`). `train.py` trains with weaker supervision and does not reach the goal yet.
 - `lean/` `PermPower/Model.lean` is the statement to read; `DESIGN.md` explains the proof. Build with `lake exe cache get && lake build Nets`.
   Trust the build's exit code: after a failed build the log can still print a harmless-looking axiom line.
   `lean/make_net.sh NAME DOC` finds a certificate for `weights/name/net.txt` and writes `Nets/NAME.lean`.
