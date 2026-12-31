@@ -19,5 +19,5 @@ No `sorry` and no `native_decide`; axioms `propext`, `Classical.choice`, `Quot.s
 - `lean/` `PermPower/Model.lean` is the statement to read; `DESIGN.md` explains the proof. Build with `lake exe cache get && lake build Nets`.
   Trust the build's exit code: after a failed build the log can still print a harmless-looking axiom line.
   `lean/make_net.sh NAME DOC` finds a certificate for `weights/name/net.txt` and writes `Nets/NAME.lean`.
-- `verify/` independent interval-arithmetic checker written from `SPEC.md` alone, and the hashes of the sealed test data
+- `verify/` independent interval-arithmetic checker written from `SPEC.md` alone; `RESULTS.md`, `SEALED.md`
 - `page/` the public page, with the same weights run in the browser

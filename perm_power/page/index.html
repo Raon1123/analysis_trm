@@ -56,7 +56,7 @@ h3{font-size:18px;margin:0 0 8px}
 </section>
 
 <section class="band"><div class="w">
- <h2>What is proved, and what is still running</h2>
+ <h2>What is proved, and how it was checked</h2>
  <div class="nums" id="nums"></div>
  <table class="stack"><thead><tr><th>Check</th><th>First version</th><th>Full size</th></tr></thead><tbody id="tb"></tbody></table>
 </div></section>
@@ -113,8 +113,8 @@ const nums = [['1,048,576','items, against at most 16 in training'],['1,403','no
 const rows = [
  ['Lean proof about the published weights','Accepted, no gaps','Accepted, no gaps'],
  ['Where it breaks','Proved: with 65 items or more, no permutation comes out fully right','Proved: with 1,048,577 items or more, no permutation comes out fully right'],
- ['Independent interval checker, all 3,628,800 permutations of ten items','All permutations of 7 and 8 items: 0 wrong','Running'],
- ['Sealed permutations of 100, 10,000 and 1,000,000 items','Does not apply above 64 items','Drawn and locked before training finished. To be scored once, by a separate agent'],
+ ['Independent interval checker, all 3,628,800 permutations of ten items','0 wrong, 0 undecided, for every distinct power','0 wrong, 0 undecided, for every distinct power, and for one random power above 2⁶³ per permutation'],
+ ['Sealed permutations of 100, 10,000 and 1,000,000 items','Does not apply above 64 items','0 wrong, 0 undecided over 6,268,576 items, up to the maximum size. Drawn and locked before training finished, scored once by a separate agent'],
  ['Audit by an agent told to refute the result','','Not refuted. A second kernel, written independently in Rust, also accepts the proof']];
 $('nums').innerHTML = nums.map(([a,b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
 $('tb').innerHTML = rows.map(r => `<tr><td data-l="Check">${r[0]}</td><td data-l="First version">${r[1]}</td><td data-l="Full size">${r[2]}</td></tr>`).join('');

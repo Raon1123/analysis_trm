@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Plain rigorous evaluation of net.txt with python-flint arb balls, straight from SPEC.md, no shortcuts.
-usage: plain_arb.py NET --n N --samples S [--prec 512] [--seed 1] [--loops T] [--compare CHECKER_BINARY]
+usage: plain_arb.py NET --n N --samples S [--prec 4096] [--seed 1] [--loops T] [--compare CHECKER_BINARY]
        plain_arb.py NET --file CASES.bin ...          (small n only; cost is about n^2 * E per loop)
 --compare: also runs the C++ checker (plain and big engines) on the same cases and checks that every
-enclosure of sum_c WU[b,c] x_i[c] intersects the arb ball (both contain the same real number)."""
+enclosure of sum_c WU[b,c] x_i[c] intersects the arb ball (both contain the same real number).  Balls lose a fixed number of
+bits per loop here (no mean value form), so the precision must be high; the widest ball is printed, a wide one makes the test vacuous."""
 import argparse, os, random, struct, subprocess, sys, tempfile
 from flint import arb, fmpq, ctx
 
@@ -58,7 +59,7 @@ def judge(o, i, n, t):     # 0 pass, 1 wrong, 2 undecided; all n logits formed e
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("net"); p.add_argument("--n", type=int, default=6); p.add_argument("--samples", type=int, default=3)
-    p.add_argument("--prec", type=int, default=512); p.add_argument("--seed", type=int, default=1); p.add_argument("--loops", type=int); p.add_argument("--file"); p.add_argument("--compare"); a = p.parse_args()
+    p.add_argument("--prec", type=int, default=4096); p.add_argument("--seed", type=int, default=1); p.add_argument("--loops", type=int); p.add_argument("--file"); p.add_argument("--compare"); a = p.parse_args()
     ctx.prec = a.prec; hd, W = load(a.net); T = hd["T"] if a.loops is None else a.loops; R = random.Random(a.seed); cases = []
     if a.file:
         d = open(a.file, "rb").read(); q = 0
@@ -76,7 +77,7 @@ def main():
             for _ in range(k % L): t = sg[t]
             c[judge(o, i, n, t)] += 1
         print(f"n={n} k={k} pass={c[0]} wrong={c[1]} undecided={c[2]}", flush=True); tot = [u + v for u, v in zip(tot, c)]
-    bad = 0
+    bad = 0; rad = max((float(z.rad()) for o in outs for r in o for z in r), default=0.0); print(f"widest arb radius {rad:.3g}")
     if a.compare:
         assert T == hd["T"], "--compare needs the full loop count"
         with tempfile.TemporaryDirectory() as td:
