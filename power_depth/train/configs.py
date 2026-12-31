@@ -34,6 +34,13 @@ _AUX = dict(aux_weight=0.3, aux_until=0.4, aux_skip_last=1)  # layers before the
 CONFIGS["s3_L3"] = {**CONFIGS["L3"], **_S3}
 CONFIGS["s4_L3"] = {**CONFIGS["L3"], **_S3, **_AUX}
 
+# Fourth search: how reliably does stage 1 converge? h1 = round 1 network, h2 = wider, h3 = h1 + hint (layers before the
+# last must have the two ends of their window readable, weight fading to 0).
+_H = dict(steps=12000, steps2=2500, log_every=250, stage1_only=True, candidate=False, eval_ns=[32])
+CONFIGS["h1_L3"] = {**CONFIGS["L3"], **_H}
+CONFIGS["h2_L3"] = {**CONFIGS["L3"], **_H, "c": 24, "h": 8, "m": 128}
+CONFIGS["h3_L3"] = {**CONFIGS["L3"], **_H, "aux_weight": 0.3, "aux_until": 0.5, "aux_skip_last": 1, "aux_ends": True}
+
 _B = dict(arm="repoB", n=24, hidden=128, heads=8, expansion=2.0, batch=128, lr=1e-3, wd=0.0, steps=10000, decay_from=0.5,
           log_every=250, candidate=False)
 CONFIGS_B = {"Bexplore1": {**_B, "L": 1}, "Bexplore2": {**_B, "L": 2}}
