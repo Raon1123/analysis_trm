@@ -10,7 +10,7 @@ import argparse, math, time, torch, torch.nn.functional as F
 from model import Block, batch, codes, power
 p = argparse.ArgumentParser()
 for k, v in dict(seed=0, B=20, K=64, scratch=20, heads=4, dh=20, hidden=384, n=8, n0=4, bs_items=1024, T=2, T0=1, lr=3e-3, init=0.06, prox=0.1, cut=0.15, keep=0.99, keepmask=0,
-                 noise=0.5, mid=0.6, soft=0.3, n2=0, pl1=0., qk1=0.1, decay=0, lr0=3e-3, hp=0.15, wr=1., prox1=0., npow=0.25, forget=0., den=64, steps=4000, s1=0.4, s2=0.35, near=0.7, ones=0.3, self=0.1, mse0=0.03, wce=1., threads=1, out='', resume='').items(): p.add_argument('--' + k, type=type(v), default=v)
+                 noise=0.5, mid=0.6, soft=0.3, n2=0, pl1=0., qk1=0.1, decay=0, lr0=3e-3, hp=0.15, need=0., wr=1., prox1=0., npow=0.25, forget=0., den=64, steps=4000, s1=0.4, s2=0.35, near=0.7, ones=0.3, self=0.1, mse0=0.03, wce=1., threads=1, out='', resume='').items(): p.add_argument('--' + k, type=type(v), default=v)
 a = p.parse_args(); torch.manual_seed(a.seed); torch.set_flush_denormal(True); torch.set_num_threads(a.threads)
 m = Block(a.B, a.K, a.scratch, a.heads, a.dh, a.hidden, a.init)
 if a.forget:  # start with the residual stream cancelled (own names excepted): the block keeps only what it learns to write
@@ -47,6 +47,8 @@ for i in range(a.steps):
             if cut:
                 print(f'step {i}: keep heads {hp} (pointer) and {hr} (answer)', flush=True); T = 1
                 for k in ('WQ', 'WK', 'WV', 'WO'): mask[k][[h for h in range(m.H) if h not in (hp, hr)]] = 0
+    if a.need and not cut and f > a.need:  # both lookups should be learned by now; the caller draws a new random start
+        print(f'step {i}: lookups not learned, giving up on this start', flush=True); raise SystemExit(3)
     raw = {}
     if st == 3:
         with torch.no_grad():
