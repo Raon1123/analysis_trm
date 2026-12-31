@@ -41,4 +41,4 @@ causal), [2510.19753](https://arxiv.org/abs/2510.19753) (connectivity up to diam
 Doubling: [2402.09268](https://arxiv.org/abs/2402.09268) (lower bound conditional). New here, as far as one search shows:
 the exact lower bound for real softmax with arbitrary MLPs, the content/position split, and the one-layer bound.
 
-Results from trained networks: `train/` (in progress).
+Results from trained networks: `sealed/RESULT.json` (round 1: 33 of 36 pass). Handoff notes in Korean: `HANDOFF.md`.

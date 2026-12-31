@@ -1,0 +1,76 @@
+# TRM research 인계: 순열 거듭제곱에 필요한 attention 층 수
+
+기준 시각 2026-12-31 13:05 UTC. 이 문서만 읽고 이어서 작업할 수 있게 썼다. 정의와 정리 설명은 `README.md`에 있다.
+
+- 코드: PR [Raon1123/analysis_trm#16](https://github.com/Raon1123/analysis_trm/pull/16), 브랜치 `claude/determined-feynman-1iv1ru`, base `power-permutation-campaign`. 새 파일은 모두 `power_depth/` 안에 있고 기존 파일은 고치지 않았다.
+- 결과 페이지(소유자만 볼 수 있음): https://claude.ai/artifact/BSbMH5QvUx7rMMY2pydpbP
+
+## 1. 한 줄 결론
+
+이름 바꾸기 대칭(relabelling symmetry)과 1차 합(first-order sums)을 가정한 softmax 트랜스포머에서 σ^k에 필요한 최소 층 수는 정확히 ⌈log₃(2k−1)⌉이고, 위치만 key로 쓰면 정확히 ⌈log₂ k⌉이다. 루프(가중치 공유)도 같은 수로 충분하다. **TRM이나 `transformers_baseline.py`는 이 대칭이 없으므로 정리의 대상이 아니다.**
+
+## 2. 무엇이 어디까지 확인됐나
+
+| 내용 | 상태 | 근거 |
+|---|---|---|
+| 3배 법칙, n ≥ 2k | Lean 4 증명, `sorry` 없음, 표준 공리만 | `lean/PowerDepth/Main.lean`: `tripling_law`, `tripling_law_softmax`, `reach` |
+| 2배 법칙(위치 key), n ≥ k+2 | 위와 같음 | `doubling_law`, `doubling_law_softmax` |
+| 블록 하나로 모든 k (k는 시작 벡터로 전달) | 위와 같음 | `tripling_upper`, `doubling_upper` |
+| 네트워크 개수보다 많은 거듭제곱은 계산 못 함 | 위와 같음 | `loop_needs_bits` |
+| 1층 하한, **대칭 가정 없음**: 3 ≤ k ≤ n이면 합의 값이 (n−k)!개 이상, 약 n·log₂n 비트 | 위와 같음, 고정소수점 가중치 | `OneLayer.lean`: `one_layer_threshold` |
+| 작은 n 전수 확인 | 범위 안 불일치 0 | `exhaustive/` (n ≤ 16, n = 30), `reviews/` (다른 방법, n ≤ 8) |
+| 대칭 네트워크 학습, 봉인 채점 1라운드 | **36개 중 33개 통과**, 6행 중 3행만 규칙 충족 | `sealed/PROTOCOL.md`, `sealed/RESULT.json` |
+| 저장소 트랜스포머 학습 | 탐색 단계, 시드 1개 | 4절 |
+
+봉인 채점의 세부: 한계 바로 너머 18개는 모두 예측대로 실패했다. 한계에서는 18개 중 15개가 성공했다. 놓친 셋은 `symA` L=2 k=5 시드 2, `symA` L=3 k=14 시드 2, `posA` L=3 k=8 시드 0이다. 규칙은 봉인 데이터를 뽑기 전에 정했지만, 그때 36개 중 14개는 이미 학습이 끝나 있었다.
+
+## 3. 논문에 쓸 때
+
+**써도 되는 문장**
+- "이름 바꾸기에 대칭이고 1차 합을 쓰는 softmax 트랜스포머에서, 임의의 MLP와 head 수에 대해 σ^k의 최소 층 수는 n ≥ 2k일 때 정확히 ⌈log₃(2k−1)⌉이다."
+- "층이 하나면 대칭 가정 없이도 k ≥ 3에 토큰당 약 n·log₂n 비트가 필요하다."
+
+**쓰면 안 되는 문장**
+- "트랜스포머는 σ^k에 Ω(log k) 층이 필요하다." 대칭이 없으면 폭 약 4√n인 2층 네트워크가 σ^6을 계산한다(`counterexamples/two_layer_sqrt_width.py`, 9,660개 답 중 오류 0).
+- "TRM 또는 n = 10 실험이 이 한계를 따른다." n = 10은 토큰 하나가 순열 전체를 담을 수 있는 크기다.
+- "3배 도달은 새로운 발견이다." 이미 나와 있다: [2509.23178](https://arxiv.org/abs/2509.23178), [2510.19753](https://arxiv.org/abs/2510.19753). 검색 한 번으로 선행 연구를 찾지 못한 것은 임의 MLP에 대한 정확한 하한, 내용/위치 key 구분, 1층 하한이다.
+- causal mask, RoPE, 거리 bias, 이름별 head가 있는 모델에 정리를 적용하는 문장(`counterexamples/order_information.py`).
+
+**규칙 R-9** (`tools/state_iter_z_synthesis/packets.py`, "no Ω(log k) lower bound as a theorem")는 그대로 두었다. 일반 트랜스포머에 대해서는 여전히 옳다. 가정을 밝힌 위의 문장을 예외로 허용할지는 프로젝트가 정한다.
+
+## 4. 저장소 트랜스포머 결과 (탐색, 위치 학습, 시드 1개)
+
+| L | k | n / 폭 | 스텝 | n-cycle 정답률 | 비고 |
+|---|---|---|---|---|---|
+| 1 | 2 | 24 / 128 | 1,500 | 100% | |
+| 1 | 3 | 24 / 128 | 3,000 | 약 31% | 학습 부족 |
+| 1 | 3 | 24 / 128 | 7,250 / 10,000 | 81%, 상승 중 | **대칭 법칙의 한계를 넘음** |
+| 2 | 5 | 24 / 128 | 10,000 | 100% | |
+| 2 | 6 | 24 / 128 | 3,750 / 10,000 | 62%, 상승 중 | 한계를 넘는 중 |
+
+짧게 학습하면 법칙을 따르는 것처럼 보이고, 오래 학습하면 넘어선다. 정리와 모순은 아니다: 이 모델은 대칭이 없고, n = 24에서 필요한 비트(약 110)는 실수 128개에 들어갈 수 있다. **"실패"는 손실이 멈춘 뒤에만 판정해야 한다.**
+
+## 5. 다음 작업 (우선순위 순)
+
+1. **[GPU] 1층 하한이 실제 학습에서 보이는가.** `transformers_baseline.py`, L = 1, k = 2와 3, n = 24·32·48·64, 폭 64·128·256·512, 시드 5개, 손실이 멈출 때까지. 예측: k = 2는 작은 폭으로 되고, k = 3에 필요한 폭은 n과 함께 커진다. 시작점은 `train/train_b.py`:
+
+       python train/train_b.py --config B1long --k 3 --seed 0 --override '{"n": 48, "hidden": 256, "steps": 40000}' --threads 4
+
+   이 스크립트는 CPU용이다. GPU로 옮기려면 모델과 데이터를 device로 보내는 코드가 필요하다.
+2. **봉인 채점 2라운드.** 먼저 L = 3, k = 14가 안정적으로 학습되는 레시피가 필요하다. 시도한 후보(스텝 2배, n ≤ 48 섞기, `dev_L3`)는 개발 시드 2개 모두 실패해 1라운드 레시피보다 나빴다. 찾으면 새 규칙, 새 시드, 새 봉인 데이터로 하고 1라운드 결과 옆에 나란히 보고한다. 1라운드 봉인 데이터는 공개됐으므로 다시 쓸 수 없다.
+3. **2층 이상, 대칭 없는 하한.** 폭이 n^o(1)일 때 무엇이 남는지는 열린 문제다. 일반적인 하한은 회로 하한을 함의하므로 약속하지 않는다.
+4. **PR #14(`provable_looped`)와의 관계 정리.** #14는 이진수 한 자리에 루프 하나를 쓰고 폭이 log n이다. 비트로 부호화한 이름은 대칭이 아니어서 이 하한의 대상이 아니다.
+
+## 6. 다시 확인하는 방법
+
+    cd power_depth/lean && lake exe cache get && lake build && lake env lean Axioms.lean   # Lean 4.37.1
+    python power_depth/exhaustive/decide.py 16 5                                            # 약 20초
+    python power_depth/sealed/score_all.py dry-run power_depth/sealed/opened_sealed.npz     # 후보 8개 재계산, torch 필요, CPU로 몇 분
+
+`sealed/`의 `PROTOCOL.md`, `COMMITMENT.json`, `CANDIDATES.json`, `RESULT.json`과 `train/candidates/`, `train/score.py`, `train/softnet.py`는 해시로 묶인 기록이다. 고치지 말고 새 파일을 옆에 추가한다.
+
+## 7. 프로젝트에서 정할 것
+
+- 위 GPU 실험에 쓸 장비와 순서(pos27 대기열과의 우선순위).
+- R-9에 가정을 밝힌 예외를 둘지.
+- 기존 Lean 프로젝트가 있다면 이 증명과 합칠지.

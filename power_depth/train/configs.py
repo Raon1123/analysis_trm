@@ -16,6 +16,11 @@ CONFIGS = {
     "posL1": {**_BASE, **_L1, **_POS}, "posL2": {**_BASE, **_L2, **_POS}, "posL3": {**_BASE, **_L3, **_POS},
 }
 
+# Round 2: twice the steps, and a fifth of the batches from larger n. Chosen on development seeds >= 100 only.
+_R2 = dict(steps=8000, n_wide=48, p_wide=0.2, candidate=False)
+for _name in ("L1", "L2", "L3", "posL1", "posL2", "posL3"):
+    CONFIGS["dev_" + _name] = {**CONFIGS[_name], **_R2}
+
 _B = dict(arm="repoB", n=24, hidden=128, heads=8, expansion=2.0, batch=128, lr=1e-3, wd=0.0, steps=10000, decay_from=0.5,
           log_every=250, candidate=False)
 CONFIGS_B = {"Bexplore1": {**_B, "L": 1}, "Bexplore2": {**_B, "L": 2}}
@@ -25,3 +30,4 @@ CONFIGS_B |= {
     "B1n48": {**_B, "L": 1, "steps": 3000, "n": 48},  # same width, twice the items
     "B2": {**_B, "L": 2, "steps": 10000},  # k = 5 against k = 6; identical to Bexplore2
 }
+CONFIGS_B["B1n32h256"] = {**_B, "L": 1, "steps": 3000, "n": 32, "hidden": 256}

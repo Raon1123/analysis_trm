@@ -15,8 +15,10 @@ VAL_SEED_OFFSET = 10_000_019  # validation stream never overlaps the training ge
 
 
 def batch(cfg, gen):
-    n = int(torch.randint(cfg["n_lo"], cfg["n_hi"] + 1, (1,), generator=gen))
-    b = cfg["batch"]
+    lo, hi, b = cfg["n_lo"], cfg["n_hi"], cfg["batch"]
+    if cfg.get("n_wide") and torch.rand((), generator=gen) < cfg["p_wide"]:  # some batches of larger permutations
+        lo, hi, b = hi, cfg["n_wide"], max(2, b // 4)
+    n = int(torch.randint(lo, hi + 1, (1,), generator=gen))
     return torch.cat([random_cycles(b - b // 2, n, gen), random_perms(b // 2, n, gen)])
 
 
