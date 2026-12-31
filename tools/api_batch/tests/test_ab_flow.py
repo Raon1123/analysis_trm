@@ -89,18 +89,18 @@ def test_submit_requires_matching_approval_and_is_idempotent(env):
     planned(env)
     fake = FakeClient()
     with pytest.raises(ops.Refused):
-        ops.submit(env.bd, env.led, fake)
+        ops.submit(env.bd, env.led, fake, builder=env.builder)
     assert fake.calls == []
     ops.approve(env.bd, 1.0, env.led, env={})
-    row = ops.submit(env.bd, env.led, fake)
+    row = ops.submit(env.bd, env.led, fake, builder=env.builder)
     assert row["batch_id"].startswith("msgbatch_fake") and fake.calls == ["create"]
     with pytest.raises(ops.Refused):                                      # same manifest again
-        ops.submit(env.bd, env.led, fake)
+        ops.submit(env.bd, env.led, fake, builder=env.builder)
     assert fake.calls == ["create"]
     # editing the manifest after approval invalidates it
     (env.bd / "manifest.jsonl").write_text((env.bd / "manifest.jsonl").read_text().replace('"max_tokens":1024', '"max_tokens":1025'))
     with pytest.raises(Halt):
-        ops.submit(env.bd, env.led, FakeClient())
+        ops.submit(env.bd, env.led, FakeClient(), builder=env.builder)
 
 
 class CrashLedger(Ledger):
@@ -114,31 +114,31 @@ def test_crash_between_create_and_ledger_row_recovers_without_resubmit(env):
     approved(env)
     fake = FakeClient()
     with pytest.raises(RuntimeError):
-        ops.submit(env.bd, CrashLedger(env.led.path), fake)
+        ops.submit(env.bd, CrashLedger(env.led.path), fake, builder=env.builder)
     assert len(fake.batches) == 1 and env.led.rows("submitted") == [] and len(env.led.rows("submitting")) == 1
     with pytest.raises(ops.Refused):                                      # no automatic resubmission
-        ops.submit(env.bd, env.led, fake)
+        ops.submit(env.bd, env.led, fake, builder=env.builder)
     assert len(fake.batches) == 1
-    r = ops.submit(env.bd, env.led, fake, recover=True)
+    r = ops.submit(env.bd, env.led, fake, recover=True, builder=env.builder)
     assert r["recovered"] and r["batch_id"] == "msgbatch_fake_0001"
     with pytest.raises(ops.Refused):
-        ops.submit(env.bd, env.led, fake, recover=True)
+        ops.submit(env.bd, env.led, fake, recover=True, builder=env.builder)
 
 
 def test_recover_ambiguous_stops(env):
     approved(env)
     fake = FakeClient()
     with pytest.raises(RuntimeError):
-        ops.submit(env.bd, CrashLedger(env.led.path), fake)
+        ops.submit(env.bd, CrashLedger(env.led.path), fake, builder=env.builder)
     fake.create([{"custom_id": f"q{i}", "params": {"model": "m", "max_tokens": 1}} for i in range(4)])   # a second 4-request batch
     with pytest.raises(ops.Refused, match="exactly 1"):
-        ops.submit(env.bd, env.led, fake, recover=True)
+        ops.submit(env.bd, env.led, fake, recover=True, builder=env.builder)
 
 
 def submitted(env):
     approved(env)
     fake = FakeClient(seed=7)
-    bid = ops.submit(env.bd, env.led, fake)["batch_id"]
+    bid = ops.submit(env.bd, env.led, fake, builder=env.builder)["batch_id"]
     return fake, bid
 
 
@@ -217,9 +217,9 @@ def test_probe_sync_needs_double_approval(env):
     ok = 2 * d["est_usd_hard_worst"] <= 1.0
     if not ok:                                                            # approval of 1x is not enough for standard price
         with pytest.raises(ops.Refused):
-            ops.probe_sync(env.bd, env.led, fake)
+            ops.probe_sync(env.bd, env.led, fake, builder=env.builder)
     ops.approve(env.bd, 2.0, env.led, env={}, sync_factor=2.0)
-    assert len(ops.probe_sync(env.bd, env.led, fake, ["probe-haiku-s1"])) == 1
+    assert len(ops.probe_sync(env.bd, env.led, fake, ["probe-haiku-s1"], builder=env.builder)) == 1
     assert len(env.led.rows("sync_sent")) == 1 and env.led.rows("sync_done")[0]["cost_est_usd"] >= 0
 
 
@@ -227,16 +227,16 @@ def test_probe_sync_one_approval_one_send_nb2(env):
     d = planned(env)
     fake = FakeClient()
     ops.approve(env.bd, 2.0, env.led, env={}, sync_factor=2.0)
-    assert len(ops.probe_sync(env.bd, env.led, fake)) == 4 and len(fake.sync_sent) == 4
+    assert len(ops.probe_sync(env.bd, env.led, fake, builder=env.builder)) == 4 and len(fake.sync_sent) == 4
     with pytest.raises(ops.Refused, match="consumed"):                   # same approval, same inputs: refused
-        ops.probe_sync(env.bd, env.led, fake)
+        ops.probe_sync(env.bd, env.led, fake, builder=env.builder)
     with pytest.raises(ops.Refused, match="consumed"):                   # a different --ids subset is not a loophole
-        ops.probe_sync(env.bd, env.led, fake, ["probe-haiku-s1"])
+        ops.probe_sync(env.bd, env.led, fake, ["probe-haiku-s1"], builder=env.builder)
     assert len(fake.sync_sent) == 4
     ids = {r["approval_id"] for r in env.led.rows("sync_sent")}
     assert len(ids) == 1 and None not in ids                             # every send names the approval it used
     ops.approve(env.bd, 2.0, env.led, env={}, sync_factor=2.0)           # new approval -> exactly one more send
-    assert len(ops.probe_sync(env.bd, env.led, fake, ["probe-haiku-s1"])) == 1
+    assert len(ops.probe_sync(env.bd, env.led, fake, ["probe-haiku-s1"], builder=env.builder)) == 1
     assert len(env.led.rows("sync_sent")) == 5
     # committed_usd: the batch-lane 1x approval counts once (max), each sync approval counts on its own
     w = d["est_usd_hard_worst"]
@@ -257,14 +257,14 @@ def test_lane_isolation_probe_approval_does_not_authorise_submit_and_vice_versa(
     d = planned(env); w = d["est_usd_hard_worst"]
     ops.approve(env.bd, round(2 * w + 0.01, 2), env.led, env={}, sync_factor=2.0)     # probe-sync lane only
     with pytest.raises(ops.Refused, match="no matching user approval"):
-        ops.submit(env.bd, env.led, FakeClient())
+        ops.submit(env.bd, env.led, FakeClient(), builder=env.builder)
     ops.approve(env.bd, round(2 * w + 0.01, 2), env.led, env={})                       # batch lane at >= 2x
-    ops.submit(env.bd, env.led, FakeClient())                                           # batch approval satisfies submit
+    ops.submit(env.bd, env.led, FakeClient(), builder=env.builder)                                           # batch approval satisfies submit
     env.led.path.write_text("")
     d = planned(env)
     ops.approve(env.bd, round(2 * w + 0.01, 2), env.led, env={})                       # batch lane only
     with pytest.raises(ops.Refused, match="no matching user approval"):
-        ops.probe_sync(env.bd, env.led, FakeClient())
+        ops.probe_sync(env.bd, env.led, FakeClient(), builder=env.builder)
 
 
 def test_plan_json_dollar_figure_tamper_refused(env):

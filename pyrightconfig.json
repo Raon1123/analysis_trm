@@ -1,0 +1,23 @@
+{
+  "include": [
+    "pretrain.py", "puzzle_dataset.py", "measure_rho.py",
+    "models", "evaluators", "utils", "dataset", "analysis", "scripts", "tools", "tests"
+  ],
+  "exclude": [
+    "**/__pycache__", "**/.venv",
+    "lab", "lab.pre-symlink-20260805", "wandb", "checkpoints", "data", "logs",
+    "outputs", "results", "reports", "90_Daily", "site", "kaggle"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "none",
+  "reportArgumentType": "none",
+  "reportOperatorIssue": "none",
+  "reportCallIssue": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportAssignmentType": "none",
+  "reportIndexIssue": "none",
+  "reportReturnType": "none",
+  "reportPrivateImportUsage": "none"
+}

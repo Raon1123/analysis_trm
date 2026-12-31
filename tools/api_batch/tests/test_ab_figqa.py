@@ -256,7 +256,7 @@ def test_end_to_end_with_refusal_b3(env):
     d = ops.plan(env.bd, env.builder, env.led)
     ops.approve(env.bd, 1.0, env.led, env={})                       # env={} bypasses the Claude Code session guard
     fake = FakeClient(seed=3)
-    bid = ops.submit(env.bd, env.led, fake)["batch_id"]
+    bid = ops.submit(env.bd, env.led, fake, builder=env.builder)["batch_id"]
     sent = fake.batches[bid]["requests"]
     assert all(r["params"]["messages"][0]["content"][0]["type"] == "image" for r in sent)
     ids = {r["meta"]["cond"]: r["custom_id"] for r in rows(env)}
@@ -279,7 +279,7 @@ def test_tampered_image_changes_plan_hash_refusal(env):
     mp = env.bd / "manifest.jsonl"
     mp.write_text(mp.read_text().replace("image/png", "image/jpeg", 1))
     with pytest.raises(Halt):
-        ops.submit(env.bd, env.led, FakeClient())
+        ops.submit(env.bd, env.led, FakeClient(), builder=env.builder)
 
 
 def test_plan_cache_ttl_5m_uses_ctx_first_v2_layout(env):

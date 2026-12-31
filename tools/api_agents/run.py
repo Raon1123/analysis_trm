@@ -2,12 +2,15 @@
 
     PY="uv run --no-sync --with anthropic==2.8.0 --with pyyaml python -m tools.api_agents.run"
     $PY prepare <spec.yaml>                          # offline: scan + mount list + kickoff text -> run dir
-    with-anthropic-key $PY start <run_dir> --auth "<the user's approval, quoted, with date>"
+    $PY approve <run_dir> --usd <budget_usd> --auth "<the user's approval, quoted, with date>"
+                                                     # USER ONLY, own terminal (refused in a Claude Code session)
+    with-anthropic-key $PY start <run_dir>           # needs that unused approval (bound to corpus.json + amount)
                                                      # [inline context: sync workers + lead], upload,
                                                      # create session (budget), follow events, collect
     with-anthropic-key $PY watch <run_dir>           # re-attach to the session's stream after a drop
     with-anthropic-key $PY collect <run_dir>         # session usage, threads, output files -> run dir
     with-anthropic-key $PY status <run_dir>
+    $PY approve <run_dir> --usd <N> --raise --auth "..."   # USER ONLY: then `budget <run_dir> --usd <N>` (<= MAX_BUDGET_USD)
     $PY postcheck <run_dir>                          # offline: locate every quote of outputs/findings.jsonl
     $PY prepare <spec.yaml> --tag r2                 # a second run directory for the same spec on the same day
     $PY merge <run_dir> <run_dir> [...] --out <dir>  # offline: union of the runs' findings (same file list), then postcheck
@@ -42,6 +45,7 @@ import argparse
 import datetime as dt
 import json
 import re
+import secrets
 import sys
 import threading
 import time
@@ -60,8 +64,11 @@ UPLOAD_TTL_S = 3 * 86400             # uploaded originals expire on their own af
 MA_BETA = "managed-agents-2026-04-01"
 WORKER_RULES_BEGIN = "<!-- WORKER_RULES_BEGIN -->"
 WORKER_RULES_END = "<!-- WORKER_RULES_END -->"
-# No standing authorization: every `start` must quote the user's own approval for that run (--auth). The
-# 2026-11-12 approval covered only that day's test; its ledger rows carry a paraphrase of it.
+# No standing authorization (audit 2026-11-29 B4): `start` and `budget` need a ledger row written by the user-only
+# `approve` command (refused inside a Claude Code session) that is bound to this run's corpus.json hash and the
+# amount, and that no earlier session_created / budget_changed row has consumed. MAX_BUDGET_USD caps every budget.
+MAX_BUDGET_USD = 20.0
+APPROVE_NEED = "no unused user approval for this run (the user runs `approve` in their own terminal)"
 
 
 # ------------------------------------------------------------------ prepare (offline)
@@ -146,6 +153,8 @@ def check_spec(spec: dict) -> None:
         raise Halt("spec: name must be a lowercase slug")
     if float(spec["budget_usd"]) <= 0 or float(spec["deadline_min"]) <= 0:
         raise Halt("spec: budget_usd and deadline_min must be positive")
+    if float(spec["budget_usd"]) > MAX_BUDGET_USD:
+        raise Halt(f"spec: budget_usd {spec['budget_usd']} exceeds the ceiling ${MAX_BUDGET_USD}")
 
 
 def prepare(spec_path: Path, runs_dir: Path = RUNS_DIR, today: str | None = None, tag: str | None = None) -> Path:
@@ -523,12 +532,47 @@ def follow(client, rd: Path, sid: str, kickoff: str | None, deadline_ts: float) 
     return st
 
 
-# ------------------------------------------------------------------ network commands
-def start(client, rd: Path, auth: str) -> int:
-    """`auth` is the user's approval for this metered run, quoted (written to the ledger, never sent)."""
+# ------------------------------------------------------------------ approval (user only, offline)
+def _corpus_sha(rd: Path) -> str:
+    return sha256_bytes((Path(rd) / "corpus.json").read_bytes())
+
+
+def approve(rd: Path, usd: float, basis: str, *, raise_cap: bool = False) -> dict:
+    """User-only: record the approval a later `start` (or, with raise_cap, a later `budget`) consumes. Refused
+    inside a Claude Code session. Bound to this run directory's corpus.json hash and to the dollar amount."""
+    from tools.api_batch.common import in_claude_code_session
+    marker = in_claude_code_session()
+    if marker:
+        raise Halt(f"approve refused: running inside a Claude Code session ({marker} is set); the user runs it in their own terminal")
+    if not isinstance(basis, str) or len(basis.strip()) < 10:
+        raise Halt("approve needs a basis: quote the user's approval for this run (with its date)")
     rd = Path(rd)
-    if not isinstance(auth, str) or len(auth.strip()) < 10:
-        raise Halt("start needs --auth: quote the user's approval for this run (with its date)")
+    spec, _ = load_pinned(rd)
+    if not (0 < float(usd) <= MAX_BUDGET_USD):
+        raise Halt(f"approve: amount must be in (0, {MAX_BUDGET_USD}] USD")
+    if not raise_cap and abs(float(usd) - float(spec["budget_usd"])) > 1e-9:
+        raise Halt(f"approve: start approval must equal the spec's budget_usd ({spec['budget_usd']}); got {usd}")
+    reverify(rd)
+    ev = "budget_authorized" if raise_cap else "authorized"
+    return ledger(ev, run=rel_run(rd), basis=basis.strip(), budget_usd=float(usd), corpus_sha256=_corpus_sha(rd),
+                  approval_id=secrets.token_hex(6))
+
+
+def _unused_approval(rd: Path, event: str, consumed_by: str, usd: float) -> dict:
+    rows = _ledger_rows()
+    used = {r.get("approval_id") for r in rows if r.get("event") == consumed_by and r.get("approval_id")}
+    run_, csha = rel_run(rd), _corpus_sha(rd)
+    for r in reversed(rows):
+        if (r.get("event") == event and r.get("run") == run_ and r.get("corpus_sha256") == csha
+                and abs(float(r.get("budget_usd", -1)) - float(usd)) < 1e-9 and r.get("approval_id")
+                and r["approval_id"] not in used):
+            return r
+    raise Halt(APPROVE_NEED + f" [{event}, ${usd}, this corpus.json]")
+
+
+# ------------------------------------------------------------------ network commands
+def start(client, rd: Path) -> int:
+    rd = Path(rd)
     if (rd / "session.json").exists():
         raise Halt("session already created for this run; use watch (it also sends a kickoff that was never sent) "
                    "or collect")
@@ -546,8 +590,7 @@ def start(client, rd: Path, auth: str) -> int:
     if worker_system is None and carried:
         raise Halt(f"lock.json: {carried} still carry an earlier run's shared worker text; run tools.api_agents.sync "
                    "first so they go back to their plain system prompts")
-    if not any(r.get("event") == "authorized" and r.get("run") == rel_run(rd) for r in _ledger_rows()):
-        ledger("authorized", run=rel_run(rd), basis=auth.strip(), budget_usd=spec["budget_usd"])
+    appr = _unused_approval(rd, "authorized", "session_created", spec["budget_usd"])   # before any egress
     if worker_system is not None:                       # workers first, then the lead that pins their new versions
         lock = sync_defs(client, worker_system=worker_system, lead=spec["lead"],
                          log=lambda m: print(f"[{now()}] sync: {m}", flush=True))["lock"]
@@ -565,7 +608,7 @@ def start(client, rd: Path, auth: str) -> int:
     dump_json(rd / "session.json", {"id": s.id, "created_at": now(), "agent": lead, "environment": env,
                                      "budget_cents": cents, "worker_system_sha256": corpus.get("worker_system_sha256")})
     ledger("session_created", run=rel_run(rd), session_id=s.id, agent_id=lead["id"], agent_version=lead["version"],
-           budget_cents=cents)
+           budget_cents=cents, approval_id=appr["approval_id"])
     print(f"session {s.id}  https://platform.claude.com/workspaces/default/sessions/{s.id}", flush=True)
     deadline = time.time() + 60 * float(spec["deadline_min"])
     st = follow(client, rd, s.id, kickoff, deadline)
@@ -578,7 +621,12 @@ def watch(client, rd: Path) -> int:
     rd = Path(rd)
     spec, corpus = load_pinned(rd)
     sid = load_json(rd / "session.json")["id"]
-    kickoff = None if (rd / "kickoff_sent").exists() else verified_kickoff(rd, corpus, builder())
+    kickoff = None
+    if not (rd / "kickoff_sent").exists():
+        if not any(r.get("event") == "session_created" and r.get("run") == rel_run(rd) and r.get("session_id") == sid
+                   for r in _ledger_rows()):          # a never-sent kickoff goes only to a session `start` created
+            raise Halt("watch: no session_created ledger row for this run's session; the kickoff is not sent without an approved start")
+        kickoff = verified_kickoff(rd, corpus, builder())
     deadline = time.time() + 60 * float(spec["deadline_min"])
     st = follow(client, rd, sid, kickoff, deadline)
     return _finish(client, rd, sid, st)
@@ -670,11 +718,18 @@ def thread_events(client, rd: Path) -> dict:
 
 def set_budget(client, rd: Path, usd: float) -> None:
     """Change the session's cap (must exceed the consumed list cost). A session paused at budget_reached resumes."""
+    from tools.api_batch.common import in_claude_code_session
     rd = Path(rd)
+    marker = in_claude_code_session()
+    if marker:
+        raise Halt(f"budget refused: running inside a Claude Code session ({marker} is set); the user raises a cap")
+    if not (0 < float(usd) <= MAX_BUDGET_USD):
+        raise Halt(f"budget: amount must be in (0, {MAX_BUDGET_USD}] USD")
+    appr = _unused_approval(rd, "budget_authorized", "budget_changed", usd)
     sid = load_json(rd / "session.json")["id"]
     cents = str(int(round(usd * 100)))
     s = client.beta.sessions.update(sid, budget={"type": "limit", "max_list_cost": {"amount": cents, "currency": "USD"}})
-    ledger("budget_changed", run=rel_run(rd), session_id=sid, budget_cents=cents,
+    ledger("budget_changed", run=rel_run(rd), session_id=sid, budget_cents=cents, approval_id=appr["approval_id"],
            consumed=(as_dict(s).get("usage") or {}).get("list_cost"))
     print(f"budget -> {cents} cents; status {getattr(s, 'status', None)}")
 
@@ -845,7 +900,10 @@ def main(argv=None) -> int:
     pr.add_argument("--tag", help="suffix for the run directory, so one spec can be prepared twice on a day (e.g. r2)")
     mg = sp.add_parser("merge"); mg.add_argument("run_dirs", nargs="+"); mg.add_argument("--out", required=True)
     st_ = sp.add_parser("start"); st_.add_argument("run_dir")
-    st_.add_argument("--auth", required=True, help="the user's approval for this metered run, quoted, with date")
+    ap_ = sp.add_parser("approve", help="USER ONLY (refused in a Claude Code session): approve one start, or with --raise one budget change")
+    ap_.add_argument("run_dir"); ap_.add_argument("--usd", type=float, required=True)
+    ap_.add_argument("--auth", required=True, help="the user's approval, quoted, with date")
+    ap_.add_argument("--raise", dest="raise_cap", action="store_true", help="approve a later `budget --usd` instead of a start")
     for c in ("watch", "collect", "status", "postcheck", "thread-events"):
         sp.add_parser(c).add_argument("run_dir")
     bu = sp.add_parser("budget"); bu.add_argument("run_dir"); bu.add_argument("--usd", type=float, required=True)
@@ -858,10 +916,13 @@ def main(argv=None) -> int:
         merge([Path(x) for x in a.run_dirs], Path(a.out)); return 0
     if a.cmd == "postcheck":
         postcheck(Path(a.run_dir)); return 0
+    if a.cmd == "approve":
+        r = approve(Path(a.run_dir), a.usd, a.auth, raise_cap=a.raise_cap)
+        print(f"{r['event']} ${r['budget_usd']} for {r['run']} (approval {r['approval_id']})"); return 0
     import anthropic
     client = anthropic.Anthropic()
     if a.cmd == "start":
-        return start(client, Path(a.run_dir), a.auth)
+        return start(client, Path(a.run_dir))
     if a.cmd == "watch":
         return watch(client, Path(a.run_dir))
     if a.cmd == "collect":
