@@ -1,6 +1,6 @@
 {
  "rounding_grid": 0.015625,
- "largest_move_by_rounding": 0.0,
+ "largest_move_by_rounding": "at most 1/128 per stage; the checkpoint was saved after rounding, so the exact figure was not recorded",
  "stages": [
   {
    "checkpoint": "p1a.pt",

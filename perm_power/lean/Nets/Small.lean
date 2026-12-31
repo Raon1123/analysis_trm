@@ -28,7 +28,17 @@ seal Net.Correct in
 theorem trained_net_breaks (n : ℕ) (hn : 2 ^ 6 < n) (σ : Equiv.Perm (Fin n)) (k : ℕ) : ¬ net.Correct σ k :=
   net.not_correct_of_lt ((by decide +kernel : 2 ^ net.B = 2 ^ 6).trans_lt hn) σ k
 
+seal Net.Correct in
+/-- The bound on the power is sharp too: these weights cannot tell `2 ^ 8` from `0`, so they fail on one of the
+two for every permutation whose `2 ^ 8`-th power moves some item. -/
+theorem trained_net_power_limit (n : ℕ) (σ : Equiv.Perm (Fin n)) (i : Fin n) (h : (σ ^ (2 ^ 8)) i ≠ i) :
+    ¬ (net.Correct σ 0 ∧ net.Correct σ (2 ^ 8)) := by
+  have e : 2 ^ net.K = 2 ^ 8 := by decide +kernel
+  have key := net.not_correct_both σ i (by rw [e]; exact h)
+  rwa [e] at key
+
 end PermPower.Small
 
 #print axioms PermPower.Small.trained_net_correct
 #print axioms PermPower.Small.trained_net_breaks
+#print axioms PermPower.Small.trained_net_power_limit

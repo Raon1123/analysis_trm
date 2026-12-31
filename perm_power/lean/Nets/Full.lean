@@ -5,7 +5,7 @@ import PermPower.Break
 /-!
 # The full-size trained network: up to 2^20 = 1,048,576 items, every power below 2^64
 
-It was trained on single loops with 4 to 16 items.
+It was trained on single loops with 4 to 16 items at a time, whose names are drawn from all 2^20.
 Weights: `weights/full/net.txt`, certificate: `weights/full/cert.txt`. Written by `make_net.sh`.
 -/
 
@@ -28,7 +28,17 @@ seal Net.Correct in
 theorem trained_net_breaks (n : ℕ) (hn : 2 ^ 20 < n) (σ : Equiv.Perm (Fin n)) (k : ℕ) : ¬ net.Correct σ k :=
   net.not_correct_of_lt ((by decide +kernel : 2 ^ net.B = 2 ^ 20).trans_lt hn) σ k
 
+seal Net.Correct in
+/-- The bound on the power is sharp too: these weights cannot tell `2 ^ 64` from `0`, so they fail on one of the
+two for every permutation whose `2 ^ 64`-th power moves some item. -/
+theorem trained_net_power_limit (n : ℕ) (σ : Equiv.Perm (Fin n)) (i : Fin n) (h : (σ ^ (2 ^ 64)) i ≠ i) :
+    ¬ (net.Correct σ 0 ∧ net.Correct σ (2 ^ 64)) := by
+  have e : 2 ^ net.K = 2 ^ 64 := by decide +kernel
+  have key := net.not_correct_both σ i (by rw [e]; exact h)
+  rwa [e] at key
+
 end PermPower.Full
 
 #print axioms PermPower.Full.trained_net_correct
 #print axioms PermPower.Full.trained_net_breaks
+#print axioms PermPower.Full.trained_net_power_limit

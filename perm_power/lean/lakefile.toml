@@ -13,7 +13,7 @@ name = "PermPower"
 [[input_dir]]
 name = "weights"
 path = "../weights"
-text = true
+text = false
 
 [[lean_lib]]
 name = "Nets"

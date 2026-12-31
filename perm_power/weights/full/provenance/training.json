@@ -385,5 +385,10 @@
     "threads": 2
    }
   }
+ ],
+ "notes": [
+  "Hand-steered chain of nine runs; train/trace.py and certify.py gained flags along the way, so the chain is a record and not replayable. See train/recipe.sh for a fixed script.",
+  "Stage 1 was stopped by hand at step ~12,600 of 14,000; L1x.pt is a copy of its last checkpoint L1a.pt.",
+  "The last run (V1) rounded to 1/128 at its end, which broke one register entry. The published weights are its snapshot from just before rounding (step 1001), rounded to 1/1024."
  ]
 }

@@ -38,7 +38,7 @@ h3{font-size:18px;margin:0 0 8px}
 <section class="w top">
  <div>
   <h1>A trained looping transformer that is proved right on every input it can read</h1>
-  <p class="lead">It raises a permutation to a power by running one small block again and again. Lean has checked it for every permutation of up to 1,048,576 items and every power below 2<sup>64</sup>. It was trained on 4 to 16 items.</p>
+  <p class="lead">It raises a permutation to a power by running one small block again and again. Lean has checked it for every permutation of up to 1,048,576 items and every power below 2<sup>64</sup>. It only ever trained on 4 to 16 items at a time, with names drawn from the full range.</p>
   <form id="f">
    <label class="full">Network <select id="net"><option value="full">Full size, k below 2⁶⁴</option><option value="small">First version, k below 256</option></select></label>
    <label><span id="nl">Items (here up to 200)</span> <input id="n" type="number" min="1" max="200" value="24" inputmode="numeric"></label>
@@ -71,7 +71,7 @@ h3{font-size:18px;margin:0 0 8px}
 theorem trained_net_breaks (n : ℕ) (hn : 2 ^ 20 &lt; n) (σ : Equiv.Perm (Fin n))
     (k : ℕ) : ¬ net.Correct σ k</pre>
  <div class="cols">
-  <div><h3>Why it holds at sizes never trained on</h3><p>Item names are written in binary. Two names always differ in at least one bit, and each differing bit costs the wrong item a fixed amount of score. Adding up over all possible names gives a leak that barely grows with the number of items. The hidden layer then wipes out the leak, so every loop starts clean: if each state entry is within its small error bound before a loop, it is again after it. The size limit is exact: names have 20 bits, so beyond 1,048,576 items two items share a name and tie. More bits per name would move the limit.</p></div>
+  <div><h3>Why it holds at sizes never trained on</h3><p>Item names are written in binary. Two names always differ in at least one bit, and each differing bit costs the wrong item a fixed amount of score. Adding up over all possible names gives a leak that barely grows with the number of items. The hidden layer then wipes out the leak, so every loop starts clean: if each state entry is within its small error bound before a loop, it is again after it. The size limit is exact: names have 20 bits, so beyond 1,048,576 items two items share a name and tie. More bits per name would move the limit. The limit on powers is exact as well: the network cannot tell 2<sup>64</sup> from 0.</p></div>
   <div><h3>What the network learned to do</h3><p>One attention head looks up “where does my pointer point?”, which squares the permutation. The other does the same lookup for the answer. The hidden layer keeps or replaces the answer according to the current binary digit of k, then moves on to the next digit. These weights were not set by hand, though the step-by-step training signal did point this way.</p></div>
  </div>
 </div></section>
@@ -79,9 +79,10 @@ theorem trained_net_breaks (n : ℕ) (hn : 2 ^ 20 &lt; n) (σ : Equiv.Perm (Fin 
 <section class="band"><div class="w">
  <h2>How it was trained, including the parts a reviewer will question</h2>
  <ul>
-  <li><b>All weights start random and come from gradient descent</b> (Adam). The published weights are the trained ones rounded to multiples of 1/1024; the largest move is 0.0005.</li>
-  <li><b>It is shown every step, not just the final answer.</b> After a loop, the state is compared with the correct pointer, the correct answer so far and the remaining digits of k. Training covers single loops on 4 to 16 items; running 64 loops in a row is never trained, only proved.</li>
-  <li><b>The last stage trains on the proof’s own error bound.</b> A differentiable worst-case bound joins the loss (interval bound propagation), along with a penalty that keeps weights few. Two of four starting heads are kept, and rows that would overwrite an item’s own name are fixed at zero.</li>
+  <li><b>All weights start random and come from gradient descent</b> (Adam). The published weights are the trained ones rounded to multiples of 1/1024; the largest move is 0.0005. A coarser grid of 1/128, tried first at the end of the last run, broke one entry, so these weights are the snapshot from just before that step.</li>
+  <li><b>It is shown every step, not just the final answer.</b> After a loop, the state is compared with the correct pointer, the correct answer so far and the remaining digits of k. Training covers single loops on 4 to 16 items at a time; running 64 loops in a row is never trained, only proved.</li>
+  <li><b>The last stage trains on the proof’s own error bound.</b> A differentiable worst-case bound joins the loss (interval bound propagation), along with a penalty that keeps weights few. That bound already covers a full million items, so this is small samples plus a full-size worst-case bound, not pure size generalisation. </li>
+  <li><b>Structure was pruned and regrown along the way.</b> Two of four starting heads are kept, rows that would overwrite an item’s own name are fixed at zero, small weights are cut, and 900 fresh random hidden units were offered in two rounds. 1,403 of about 209,000 weights survive.</li>
   <li><b>The input format is fixed by hand:</b> binary names, a pointer slot, an answer slot that starts at the item itself, and one slot per digit of k. The block has no layer norm, and its activation is hardtanh.</li>
  </ul>
 </div></section>
@@ -99,7 +100,7 @@ theorem trained_net_breaks (n : ℕ) (hn : 2 ^ 20 &lt; n) (σ : Equiv.Perm (Fin 
   <li><b>Is step-by-step supervision acceptable for your claim?</b> I assumed yes, as in your earlier one-step result. If you want final-answer-only training, that is a harder follow-up. In early tests that got about two loops right before stalling.</li>
   <li><b>Your separate Lean project on this task</b>, if you want the two joined or the definitions to match.</li>
   <li><b>Lab notes, checkpoints and logs</b> for the ten-item runs, if you want a side-by-side comparison in the write-up.</li>
-  <li><b>A GPU machine</b>, optional. Everything ran on 4 CPU cores. The full-size weights come from one chain of runs with several restarts; a GPU would allow many seeds, and so an honest success rate.</li>
+  <li><b>A GPU machine</b>, optional. Everything ran on 4 CPU cores. The full-size weights come from one chain of nine runs that I steered by hand. A fixed recipe is now being tried from a fresh start; a GPU would allow many seeds, and so an honest success rate.</li>
  </ol>
  <p style="margin-top:18px">Code, weights, proof and checker: <a href="https://github.com/Raon1123/analysis_trm/pull/17">draft pull request 17</a>, folder <code>perm_power/</code>. <span id="stamp"></span></p>
 </div></section>
@@ -114,7 +115,7 @@ const rows = [
  ['Where it breaks','Proved: with 65 items or more, no permutation comes out fully right','Proved: with 1,048,577 items or more, no permutation comes out fully right'],
  ['Independent interval checker, all 3,628,800 permutations of ten items','All permutations of 7 and 8 items: 0 wrong','Running'],
  ['Sealed permutations of 100, 10,000 and 1,000,000 items','Does not apply above 64 items','Drawn and locked before training finished. To be scored once, by a separate agent'],
- ['Outside audit of the statement and the file link','','Running']];
+ ['Audit by an agent told to refute the result','','Not refuted. A second kernel, written independently in Rust, also accepts the proof']];
 $('nums').innerHTML = nums.map(([a,b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
 $('tb').innerHTML = rows.map(r => `<tr><td data-l="Check">${r[0]}</td><td data-l="First version">${r[1]}</td><td data-l="Full size">${r[2]}</td></tr>`).join('');
 $('stamp').textContent = 'Page updated 31 December 2026.';
