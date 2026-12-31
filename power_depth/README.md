@@ -41,4 +41,6 @@ causal), [2510.19753](https://arxiv.org/abs/2510.19753) (connectivity up to diam
 Doubling: [2402.09268](https://arxiv.org/abs/2402.09268) (lower bound conditional). New here, as far as one search shows:
 the exact lower bound for real softmax with arbitrary MLPs, the content/position split, and the one-layer bound.
 
-Results from trained networks: `sealed/RESULT.json` (round 1: 33 of 36 pass). Handoff notes in Korean: `HANDOFF.md`.
+Trained networks on sealed data, two rounds, each network scored once: round 1 passed 33 of 36 (`sealed/PROTOCOL.md`, `sealed/RESULT.json`);
+round 2, with new rules, seeds and data, passed 36 of 36 (`sealed/PROTOCOL_R2.md`, `sealed/RESULT_R2.json`). A round 2 candidate is a
+procedure with up to 8 restarts, and its training includes n up to 144. `sealed/recheck_r2.py` recomputes round 2 in float64. Handoff notes in Korean: `HANDOFF.md`.
