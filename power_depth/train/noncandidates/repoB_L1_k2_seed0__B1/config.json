@@ -1,0 +1,38 @@
+{
+ "arm": "B",
+ "net": {
+  "batch_size": 1,
+  "seq_len": 24,
+  "puzzle_emb_ndim": 0,
+  "num_puzzle_identifiers": 1,
+  "vocab_size": 24,
+  "H_cycles": 1,
+  "H_layers": 1,
+  "loops": 1,
+  "hidden_size": 128,
+  "expansion": 2.0,
+  "num_heads": 8,
+  "pos_encodings": "learned",
+  "halt_max_steps": 1,
+  "halt_exploration_prob": 0.0,
+  "act_enabled": false,
+  "forward_dtype": "float32"
+ },
+ "k": 2,
+ "seed": 0,
+ "train": {
+  "arm": "repoB",
+  "n": 24,
+  "hidden": 128,
+  "heads": 8,
+  "expansion": 2.0,
+  "batch": 128,
+  "lr": 0.001,
+  "wd": 0.0,
+  "steps": 3000,
+  "decay_from": 0.5,
+  "log_every": 250,
+  "candidate": false,
+  "L": 1
+ }
+}
