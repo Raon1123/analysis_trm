@@ -1,0 +1,98 @@
+"""Arm A: train SoftNet on sigma -> sigma^k by gradient descent from random init.
+
+python train_a.py --config NAME --seed S --L 1 --k 2 [--override JSON]   (all settings live in configs.py)
+"""
+import argparse, json, os, sys, time
+import torch
+import torch.nn.functional as F
+from configs import CONFIGS
+from perms import power, random_cycles, random_perms
+from softnet import NET_KEYS, SoftNet
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+torch.set_num_threads(1)
+VAL_SEED_OFFSET = 10_000_019  # validation stream never overlaps the training generator's seed
+
+
+def batch(cfg, gen):
+    n = int(torch.randint(cfg["n_lo"], cfg["n_hi"] + 1, (1,), generator=gen))
+    b = cfg["batch"]
+    return torch.cat([random_cycles(b - b // 2, n, gen), random_perms(b // 2, n, gen)])
+
+
+def evaluate(net, k, ns, gen, count, score_scale=1.0):
+    """Token accuracy and whole-permutation accuracy, on single n-cycles and on uniform permutations."""
+    out = {}
+    with torch.no_grad():
+        for n in ns:
+            for kind, draw in (("cycle", random_cycles), ("random", random_perms)):
+                cnt = max(4, min(count, count * 32 // n))
+                s = draw(cnt, n, gen)
+                ok = torch.cat([net(t, score_scale).argmax(-1) == power(t, k) for t in s.split(16)])
+                out[f"{kind}_n{n}"] = [round(ok.float().mean().item(), 4), round(ok.all(-1).float().mean().item(), 4)]
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--L", type=int, required=True)
+    ap.add_argument("--k", type=int, required=True)
+    ap.add_argument("--override", default="{}")
+    a = ap.parse_args()
+    cfg = {**CONFIGS[a.config], **json.loads(a.override), "L": a.L}
+    init_gen = torch.Generator().manual_seed(1000 + a.seed)
+    data_gen = torch.Generator().manual_seed(2000 + a.seed)
+    val_gen = torch.Generator().manual_seed(VAL_SEED_OFFSET + a.seed)
+    net = SoftNet(**{x: cfg[x] for x in NET_KEYS}, gen=init_gen)
+    # auxiliary readouts: one linear readout per (layer, offset), used only in the loss, thrown away afterwards
+    aux, aux_params = [], []
+    if cfg["aux_weight"] > 0:
+        for l in range(a.L):
+            hi = min((3 ** (l + 1) + 1) // 2, a.k)
+            offs = list(range(-((3 ** (l + 1) - 1) // 2), hi + 1))
+            w = torch.nn.Parameter(torch.randn(cfg["c"], len(offs), generator=init_gen) * cfg["c"] ** -0.5)
+            aux.append((l, offs, w)); aux_params.append(w)
+    opt = torch.optim.Adam(list(net.parameters()) + aux_params, lr=cfg["lr"], betas=(0.9, 0.99))
+    steps = cfg["steps"]
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        opt, lambda t: min(1.0, (t + 1) / 200) * (1.0 if t < cfg["decay_from"] * steps else
+                                                 max(0.02, (steps - t) / (steps * (1 - cfg["decay_from"])))))
+    t0, curve, name = time.time(), [], f"{cfg['arm']}_L{a.L}_k{a.k}_seed{a.seed}"
+    for t in range(steps):
+        aux_w = cfg["aux_weight"] * max(0.0, 1 - t / (cfg["aux_until"] * steps)) if aux else 0.0
+        s = batch(cfg, data_gen)
+        n = s.shape[1]
+        logits, states = net(s, states=True)
+        main_loss = F.cross_entropy(logits.reshape(-1, n), power(s, a.k).reshape(-1))
+        loss = main_loss
+        if aux_w > 0:
+            inv = s.argsort(-1)
+            for l, offs, w in aux:
+                lg = (states[l] @ w).permute(0, 1, 3, 2)  # [B, n, offsets, names]
+                tg = torch.stack([power(s, o) if o >= 0 else power(inv, -o) for o in offs], -1)
+                loss = loss + aux_w * F.cross_entropy(lg.reshape(-1, n), tg.reshape(-1)) / len(aux)
+        if not torch.isfinite(loss):
+            raise FloatingPointError(f"loss {loss.item()} at step {t}")
+        opt.zero_grad(); loss.backward()
+        torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+        opt.step(); sched.step()
+        if t % cfg["log_every"] == 0 or t == steps - 1:
+            v = evaluate(net, a.k, [cfg["n_hi"]], val_gen, 32)
+            curve.append([t, round(main_loss.item(), 4), v[f"cycle_n{cfg['n_hi']}"][0], v[f"random_n{cfg['n_hi']}"][0]])
+            print(name, *curve[-1], f"{time.time() - t0:.0f}s", flush=True)
+    val = evaluate(net, a.k, cfg["eval_ns"], val_gen, 64)
+    rec = dict(run=name, config_name=a.config, k=a.k, seed=a.seed, config=cfg, wall_s=round(time.time() - t0, 1),
+               val_token_and_perm_acc=val, curve=curve, torch=torch.__version__, argv=sys.argv[1:])
+    d = f"{HERE}/candidates/{name}" if cfg["candidate"] else f"{HERE}/noncandidates/{name}__{a.config}"
+    os.makedirs(d, exist_ok=True)
+    torch.save(net.state_dict(), f"{d}/state.pt")
+    json.dump(dict(arm="A", net={x: cfg[x] for x in NET_KEYS}, k=a.k, seed=a.seed, train=cfg), open(f"{d}/config.json", "w"), indent=1)
+    with open(f"{HERE}/results.jsonl", "a") as f:
+        f.write(json.dumps(rec) + "\n")
+    print("DONE", name, json.dumps(val), flush=True)
+
+
+if __name__ == "__main__":
+    main()

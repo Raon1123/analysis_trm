@@ -1,0 +1,21 @@
+"""Every training setting, by name. `candidate` = runs whose networks go to the sealed test.
+
+A config fixes the recipe and budget for one depth; the 'yes' cell k and the 'no' cell k + 1 use the same config.
+n_lo >= 2k for the larger k of the pair.
+"""
+_BASE = dict(arm="symA", c=16, h=4, m=64, pos_keys=False, init_std=1.0, batch=16, lr=3e-3, steps=4000, decay_from=0.5,
+             aux_weight=0.0, aux_until=0.6, log_every=500, eval_ns=[12, 16, 24, 32, 64, 128], candidate=False)
+_L1 = dict(n_lo=8, n_hi=16, eval_ns=[8, 16, 32, 64, 128, 256], candidate=True)
+_L2 = dict(n_lo=12, n_hi=20, eval_ns=[12, 20, 32, 64, 128, 256], candidate=True)
+_L3 = dict(n_lo=30, n_hi=34, batch=4, eval_ns=[30, 34, 48, 64, 128, 256], candidate=True)
+_POS = dict(arm="posA", pos_keys=True)
+CONFIGS = {
+    "explore": {**_BASE, "n_lo": 8, "n_hi": 16},
+    "L1": {**_BASE, **_L1}, "L2": {**_BASE, **_L2}, "L3": {**_BASE, **_L3},
+    # keys made from the position embedding only: predicted limit 2^L
+    "posL1": {**_BASE, **_L1, **_POS}, "posL2": {**_BASE, **_L2, **_POS}, "posL3": {**_BASE, **_L3, **_POS},
+}
+
+_B = dict(arm="repoB", n=24, hidden=128, heads=8, expansion=2.0, batch=128, lr=1e-3, wd=0.0, steps=10000, decay_from=0.5,
+          log_every=250, candidate=False)
+CONFIGS_B = {"Bexplore1": {**_B, "L": 1}, "Bexplore2": {**_B, "L": 2}}

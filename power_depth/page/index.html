@@ -52,7 +52,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 10p
 <ul><li><b>Relabelling symmetry.</b> Renaming the items renames the computation, in every head separately. This is an assumption about the network, not about the task.</li>
 <li><b>First-order sums.</b> What attention adds up over tokens has one entry per item name, not one per pair of names.</li>
 <li>Free: number of heads, channels per name, the MLP, residuals, LayerNorm, temperature, blank tokens that carry no names, weights that depend on n, k and the layer.</li>
-<li>It is a worst-case statement over all permutations. On random σ with short cycles a network can score well past the limit.</li></ul></div>
+<li>It is a worst-case statement over all permutations. The window picture is exact for a single n-cycle. On random σ with short cycles, answers past the limit can still be right.</li></ul></div>
 <div><h2>Where it is false</h2>
 <ul><li><b>Without the symmetry, two layers of width about 4√n compute σ<sup>6</sup></b>, past the limit of 5. A reviewer built this network; it makes 0 errors in 9,660 answers at n = 9 to 100.</li>
 <li>Causal masks and distance biases: order information lets one or two layers read any power at width about n.</li>
@@ -80,8 +80,8 @@ const STATUS=[
 ["Loops against layers","The same optimum. One block (10 channels per name, 2 heads, 24 hidden units) does every k and every size up to a chosen bound; only its start vector depends on k. Any fixed finite set of networks covers only as many powers as it has members.","done","Proved in Lean"],
 ["One layer, no symmetry","At least (n−k)! values of the sum for 3 ≤ k ≤ n; n<sup>n</sup> are enough.","done","Proved in Lean"],
 ["Small sizes, exhaustively","Every permutation and every network in the class: n ≤ 16 for both laws (169 cells), and n = 30 across the jump from 3 to 4 layers at k = 15. No disagreement.","done","Done"],
-["Trained networks","Reach the limit and fail just past it, L = 1, 2, 3, three or more seeds, sealed data.","wip","Training"],
-["Attempts to break it","First reviewer: Lean statements stand, five wordings had to change (done above). Second reviewer: running.","wip","1 of 2"]];
+["Trained networks","36 networks: L = 1, 2, 3, at the limit and just past it, both key types, three seeds. Rules and the hash of the sealed data are committed; every network is scored once.","wip","Training, then scoring"],
+["Attempts to break it","Two reviewers who did not write it. The first found five wordings that claimed too much, now corrected. The second wrote a separate brute-force check (76 of 76 cells in range agree, n ≤ 8) and found no fault in the Lean lower bounds.","done","Statement stands"]];
 const NEEDS=["<b>Your separate Lean project on this task</b>, if it can be shared. Nothing waits for it.",
 "<b>GPU time, only for the repository's own transformer</b> (<code>transformers_baseline.py</code>, learned positions) at L = 3 and n ≥ 30. This machine has four CPU cores.",
 "<b>Your view on the framing.</b> Since base-3 reach is published, I suggest the claim “the 3<sup>L</sup> heuristic is an exact theorem for symmetric softmax transformers with any MLP”."];
@@ -124,13 +124,13 @@ const draw=()=>{
  lab(0,'i');if(S.k%n)lab(S.k%n,'σ^'+S.k);
  h+=`<text x="${c}" y="${c-4}" text-anchor="middle">names known</text><text x="${c}" y="${c+14}" text-anchor="middle">to token i</text>`;
  $('ring').innerHTML=h;
- $('verdict').innerHTML=`<b class="big">${right} of ${n} answers right</b><p>${ok?`σ<sup>${S.k}</sup> is inside the window after ${S.L} layer${S.L>1?'s':''} (${lo} to ${R}). This is a real softmax network running in your browser.`:`σ<sup>${S.k}</sup> is outside the window (${lo} to ${R}), so no symmetric network can do it. The one running here outputs σ<sup>${R}</sup>.`}</p>`;
+ $('verdict').innerHTML=`<b class="big">${right} of ${n} answers right</b><p>${ok?`σ<sup>${S.k}</sup> is inside the window after ${S.L} layer${S.L>1?'s':''} (${lo} to ${R}). This is a real softmax network running in your browser.`:`σ<sup>${S.k}</sup> is outside the window (${lo} to ${R}), so no symmetric network gets it right for every σ. The one running here outputs σ<sup>${R}</sup>.`}</p>`;
  // indistinguishable pair on a cycle
  const kk=ok?R+1:S.k,nn=Math.max(n,S.keys==='pos'?kk+2:2*kk),sv={...S};S.n=nn;S.kind='cycle';const a=makeSigma();Object.assign(S,sv);
  const i=0,u=power(a,kk,i),v=a[u],g=x=>x===u?v:x===v?u:x,b=[];a.forEach((y,x)=>b[g(x)]=g(y));
  const oa=run(a,S.L,kk,S.keys)[i],ob=run(b,S.L,kk,S.keys)[i],diff=a.map((y,x)=>y!==b[x]?x:-1).filter(x=>x>=0);
  $('pt').textContent=`Why no wider symmetric network does σ^${kk} in ${S.L} layer${S.L>1?'s':''}`;
- $('pairtext').innerHTML=`<p>These two permutations of ${nn} items differ only at the marked places. After ${S.L} layer${S.L>1?'s':''}, token ${i} is in exactly the same state in both, in every network that meets the assumptions below. The right answers for σ<sup>${kk}</sup>(${i}) are ${u} and ${v}, so every network in the class is wrong on at least one.</p>`;
+ $('pairtext').innerHTML=`<p>These two single cycles of ${nn} items differ only at the marked places. After ${S.L} layer${S.L>1?'s':''}, token ${i} is in exactly the same state in both, in every network that meets the assumptions below. The right answers for σ<sup>${kk}</sup>(${i}) are ${u} and ${v}, so every network in the class is wrong on at least one.</p>`;
  $('pair').innerHTML=[[a,u,oa],[b,v,ob]].map(([p,want,got],x)=>`<div><h3>σ${x?'′':''}: right answer ${want}</h3><p class="soft">The network above says ${got}.</p>${list(p,diff)}</div>`).join('');
 };
 for(const x of['L','k','n'])$(x).addEventListener('input',e=>{S[x]=+e.target.value;draw()});
