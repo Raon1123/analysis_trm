@@ -142,6 +142,26 @@ def test_group_probabilities_against_enumeration():
     assert 10 ** bg.runs_upper(2, 3, 4, 8) == pytest.approx(exact)
 
 
+def test_true_averages_are_never_excluded():
+    rng = np.random.default_rng(3)
+    x = np.where(rng.random((200, 25)) < 0.5, 512, rng.integers(0, 513, (200, 25))).astype(float)
+    assert bg._could_be_average(x, 512)["mean of the last 3 evaluations"].mean() < 0.05
+    for w in (2, 3, 4, 5):
+        pad = np.concatenate([np.repeat(x[:, :1], w - 1, axis=1), x], axis=1)
+        y = np.round(np.lib.stride_tricks.sliding_window_view(pad, w, axis=1).mean(2))
+        assert bg._could_be_average(y, 512)[f"mean of the last {w} evaluations"].all()
+    y = np.round(np.cumsum(x, axis=1) / np.arange(1, 26))
+    assert bg._could_be_average(y, 512)["mean of all evaluations so far"].all()
+
+
+def test_cycle_types_cover_the_group():
+    table = bdata.type_table(7)
+    assert sum(size for size, *_ in table.values()) == math.factorial(7)
+    perms = np.array([random.Random(i).sample(range(7), 7) for i in range(300)])
+    codes, _ = bdata.cycle_types(perms)
+    assert [table[c][1] for c in codes.tolist()] == bdata.orders(perms).tolist()
+
+
 def test_isolated_pair_needs_a_gap():
     rng = np.random.default_rng(0)
     x = np.sort(rng.uniform(10, 500, (60, 12)), axis=1).round()
@@ -170,6 +190,10 @@ def test_clean_bundles_have_no_errors(seed, tmp_path):
     ("log_copied_across_cohorts_with_noise", "copied_curve"), ("sd_resumed_from_other_run", "copied_curve"),
     ("group_stale_every_third", "group_transform"), ("group_coarser", "group_transform"),
     ("sd_group_running_maximum", "group_transform"),
+    ("derived_mean_of_two", "derived_curve"), ("sd_derived_mean_of_two", "derived_curve"),
+    ("group_even_from_neighbours", "group_transform"), ("data_even_only", "data_parity"),
+    ("data_test_translated_from_train", "data_translated_split"), ("data_rows_by_order", "data_row_order"),
+    ("data_neighbour_constraint", "data_pair_distribution"), ("data_extra_file", "data_file"),
     ("log_reversed", "curve_shape"),
     ("log_arms_relabelled_with_names", "identity"), ("log_run_missing", "registered_once"),
     ("log_one_value_edited", "curve_values"), ("log_curve_edited_columns_not", "derived_columns"),

@@ -514,7 +514,7 @@ def _check_definitions(defs, err):
             err(f"definitions.{key}", "definition contradicts the registered rule",
                 {"text": text, "not_found": lost, "contradicts": wrong, "numbers": odd})
         else:
-            err(f"definitions.{key}", "definition differs from the registered wording", {"text": text}, "warning")
+            err(f"definitions.{key}", "definition differs from the registered wording", {"text": text})
     for key in defs:
         if key not in FACTS:
             err(f"definitions.{key}", "unknown definition", {"text": defs[key]}, "warning")

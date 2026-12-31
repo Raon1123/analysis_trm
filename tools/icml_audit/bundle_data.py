@@ -64,6 +64,11 @@ def chi2_z(obs, exp, dof) -> float:
 
 def _load(base: Path, split: str, add):
     arrs = {}
+    known = {"dataset.json", *(f"all__{n}.npy" for n in ARRAYS)}
+    for p in sorted((base / split).iterdir()) if (base / split).is_dir() else []:
+        if p.name not in known:
+            add("data_file", "error", {"file": f"dataset/{base.name}/{split}/{p.name}"},
+                "entry that the builder does not write", {})
     for name in ARRAYS:
         rel = f"dataset/{base.name}/{split}/all__{name}.npy"
         path = base / split / f"all__{name}.npy"
@@ -106,7 +111,7 @@ def check_dataset(root: Path, add) -> None:
         add("data_file", "error", {"file": "dataset/identifiers.json"}, "missing or unreadable", {"error": str(exc)})
     for p in base.iterdir():
         if p.name not in sizes:
-            add("data_file", "warning", {"file": f"dataset/{base.name}/{p.name}"}, "unexpected entry", {})
+            add("data_file", "error", {"file": f"dataset/{base.name}/{p.name}"}, "entry that the builder does not write", {})
     perms, labs = {}, {}
     for split, size in sizes.items():
         rel = f"dataset/{base.name}/{split}"
@@ -264,6 +269,7 @@ def _check_splits(perms, labs, k, rel, add):
             {"file": f"{rel}/test/all__inputs.npy"},
             "test permutations are one swap away from training permutations more often than chance",
             {"count": dist, "expected_by_chance": round(lam2, 1), "rows": _rows(near)})
+    _check_structure(clean, code, k, rel, add)
     # Uniform sampling: distribution of orders and of the value at each position.
     cnt = {o: c for o, c in order_counts(N).items() if o > k}
     keys = sorted(cnt)
@@ -287,6 +293,133 @@ def _check_splits(perms, labs, k, rel, add):
         if z2 > 9:
             add("data_position_distribution", "error" if z2 > 14 else "warning",
                 {"file": f"{rel}/{s}/all__inputs.npy"}, "values are not uniform over positions", {"z": round(z2, 1)})
+
+
+def cycle_types(p):
+    """Code of the multiset of cycle lengths of each row."""
+    n = p.shape[1]
+    ret = np.zeros(p.shape, dtype=np.int64)
+    cur = p.copy()
+    for t in range(1, n + 1):
+        ret[(ret == 0) & (cur == np.arange(n))] = t
+        cur = np.take_along_axis(p, cur, axis=1)
+    return (np.sort(ret, axis=1) * (n + 1) ** np.arange(n, dtype=np.int64)).sum(1), ret
+
+
+@lru_cache(None)
+def type_table(n):
+    """{code: (number of permutations, order)} for every cycle type."""
+    out = {}
+
+    def parts(left, largest):
+        if left == 0:
+            yield []
+        for a in range(min(left, largest), 0, -1):
+            for rest in parts(left - a, a):
+                yield [a, *rest]
+    for c in parts(n, n):
+        size = math.factorial(n)
+        for length, mult in Counter(c).items():
+            size //= length ** mult * math.factorial(mult)
+        v = np.sort(np.repeat(c, c))
+        out[int((v * (n + 1) ** np.arange(n, dtype=np.int64)).sum())] = (size, math.lcm(*c), tuple(c))
+    return out
+
+
+def _upper_poisson(lam, tail=1e-9):
+    """Smallest count whose Poisson upper tail is below ``tail`` (Chernoff)."""
+    x = lam + 1
+    while x * math.log(x / lam) - (x - lam) < -math.log(tail):
+        x += 1
+    return x
+
+
+def _check_structure(clean, code, k, rel, add):
+    """Is the pool a uniform sample of the admissible permutations, and are the splits independent of each other?"""
+    table = {c: v for c, v in type_table(N).items() if v[1] > k}
+    pool = sum(v[0] for v in table.values())
+    whole = np.concatenate([clean["train"], clean["test"]])
+    n_train = len(clean["train"])
+    file = {s: {"file": f"{rel}/{s}/all__inputs.npy"} for s in clean}
+    for s, p in clean.items():
+        ty, ret = cycle_types(p)
+        keep = np.isin(ty, list(table))
+        obs = np.array([(ty == c).sum() for c in table])
+        exp = np.array([v[0] for v in table.values()]) / pool * keep.sum()
+        big = exp >= 5
+        o, e = np.append(obs[big], obs[~big].sum()), np.append(exp[big], exp[~big].sum())
+        o, e = o[e > 0], e[e > 0]
+        z = chi2_z(o, e, len(o) - 1)
+        absent = [v[2] for v, a, b in zip(table.values(), obs, exp) if a == 0 and b > 25]
+        if z > 6 or absent:
+            add("data_cycle_types", "error" if z > 8 or absent else "warning", file[s],
+                "cycle types are not distributed as in uniform sampling with the registered filter",
+                {"z": round(z, 1), "absent": absent[:6]})
+        odd = ((N - (1.0 / ret).sum(1).round().astype(int)) % 2)[keep].mean()
+        want = sum(v[0] for v in table.values() if (N - len(v[2])) % 2) / pool
+        z = (odd - want) / math.sqrt(want * (1 - want) / keep.sum())
+        if abs(z) > 6:
+            add("data_parity", "error" if abs(z) > 8 else "warning", file[s], "odd and even permutations are not in proportion",
+                {"share_odd": round(float(odd), 4), "expected": round(want, 4), "z": round(float(z), 1)})
+        # joint distribution of the values at two positions, for all pairs of positions
+        worst = (0.0, 0, 0)
+        for i in range(N):
+            for j in range(i + 1, N):
+                h = np.bincount(p[:, i] * N + p[:, j], minlength=N * N)
+                off = np.delete(h, np.arange(N) * (N + 1))
+                worst = max(worst, (chi2_z(off, len(p) / len(off), len(off) - 1), i, j))
+        if worst[0] > 10:
+            add("data_pair_distribution", "error" if worst[0] > 16 else "warning", file[s],
+                "values at two positions are not jointly uniform", {"z": round(worst[0], 1), "positions": worst[1:]})
+        # order of the rows: the generator draws independently, so nothing may trend along the file
+        o = orders(p).astype(float)
+        idx = np.arange(len(p))
+        trend = {"order of the permutation": o, "first value": p[:, 0], "number of fixed points": (p == np.arange(N)).sum(1),
+                 "parity": (N - (1.0 / ret).sum(1).round()) % 2}
+        for word, v in trend.items():
+            v = v - v.mean()
+            sd = float(np.sqrt((v ** 2).mean()))
+            if sd == 0:
+                continue
+            z1 = abs(float((v * (idx - idx.mean())).sum())) / (sd * math.sqrt(((idx - idx.mean()) ** 2).sum()))
+            z2 = abs(float((v[1:] * v[:-1]).sum())) / (sd ** 2 * math.sqrt(len(v)))
+            if max(z1, z2) > 6.5:
+                add("data_row_order", "error" if max(z1, z2) > 9 else "warning", file[s], f"rows are ordered by the {word}",
+                    {"z_trend": round(z1, 1), "z_neighbours": round(z2, 1)})
+    # Relations between rows of the whole pool: more partners than chance means the pool was built from fewer draws.
+    codes = np.concatenate([code["train"], code["test"]])
+    side = np.arange(len(whole)) >= n_train
+    inverse = np.argsort(whole, axis=1)
+    images = {"inverse": inverse, "read backwards": whole[:, ::-1], "values complemented": N - 1 - whole,
+              "relabelled by i -> 11-i": (N - 1 - whole)[:, ::-1]}
+    images |= {f"power {j}": compose_power(whole, j) for j in (2, 3, 4)}
+    for i in range(1, N):
+        images[f"positions rotated by {i}"] = np.roll(whole, i, axis=1)
+        images[f"values rotated by {i}"] = (whole + i) % N
+        images[f"relabelled by a rotation of {i}"] = np.roll((whole + i) % N, i, axis=1)
+    lam = len(whole) ** 2 / pool
+    for word, img in images.items():
+        c = _codes(img)
+        hit = np.isin(c, codes) & (c != codes)
+        limit = _upper_poisson(2 * lam)
+        if hit.sum() > limit:
+            add("data_related_rows", "error" if hit.sum() > 1.5 * limit else "warning", {"file": rel},
+                f"rows come in related pairs ({word}) more often than independent draws would",
+                {"count": int(hit.sum()), "expected_by_chance": round(lam, 1), "of": len(whole),
+                 "in_test": int(hit[side].sum())})
+    # One fixed permutation that carries many rows of one split to rows of the other: a shifted copy.
+    for word, left, right in (("values", clean["test"], np.argsort(clean["train"], axis=1)),
+                              ("positions", np.argsort(clean["test"], axis=1), clean["train"])):
+        w = N ** np.arange(N, dtype=np.int64)
+        q = np.concatenate([(np.take(t, right, axis=0)) @ w for t in left[:400]])
+        v, m = np.unique(q, return_counts=True)
+        top = int(m.argmax())
+        lam = len(q) / math.factorial(N)
+        if m[top] > _upper_poisson(max(lam, 0.2), 1e-13):
+            add("data_translated_split", "error", file["test"],
+                f"one fixed permutation of the {word} maps many training rows to test rows",
+                {"rows": int(m[top]), "of_test_rows_checked": min(400, len(left)), "expected_at_most": round(
+                    _upper_poisson(max(lam, 0.2), 1e-13), 1)})
 
 
 def _check_stream(perms, k, rel, add):

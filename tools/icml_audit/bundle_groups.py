@@ -65,30 +65,45 @@ def rank_p(a, b):
 class Channel:
     """One kind of curve for all runs, with the masks that the tests need."""
 
-    def __init__(self, name, X, lo, hi, top, state, fine=False):
+    def __init__(self, name, X, lo, hi, top, state, fine=False, arm=None):
         self.name, self.X, self.lo, self.hi, self.state = name, X, lo, hi, state
         self.free = (X > lo) & (X < hi)
         self.open = (X > lo) & (X < top)  # includes the noise just below the ceiling
+        self.arm = arm
         self.fine = fine  # so fine a grid that equal values never happen by chance
         self.step = np.diff(X, axis=1)
 
 
 def running_maximum(c, g, kin):
-    """No decreases among the moves of unsaturated values."""
+    """No decreases, neither among the moves of unsaturated values nor from the ceiling."""
     moves = c.free[:, :-1] & c.free[:, 1:] & (c.step != 0)
-    down = c.step < 0
-    rate = rate_outside(down, moves, g, c.state[:, :-1])
-    expect = (rate * moves).sum(1)
-    able = (expect >= 0.3) & (moves.sum(1) >= 2)
-    never = able & ~(down & moves).any(1)
+    roof = c.X[:, :-1] >= c.hi
+    down = np.where(roof, c.step <= -3, c.step < 0)
+    chance = moves | roof
+    rate = rate_outside(down, chance, g, c.state[:, :-1])
+    expect = (rate * chance).sum(1)
+    able = (expect >= 0.3) & (chance.sum(1) >= 2)
+    never = able & ~(down & chance).any(1)
     k, n = int(never[g].sum()), int(able[g].sum())
     if n < 3 or k < n:
         return None
-    ev = float(np.log10(np.maximum(1 - rate[g & able], 1e-3))[moves[g & able]].sum())
-    return max(ev, runs_upper(k, n, int(never.sum()), int(able.sum()))), {
-        "siblings_differ": bool(c.fine or (int(moves[kin].sum()) >= 10 and (down & moves)[kin].sum() >= 0.2 * moves[kin].sum()
-                                           and rate[g & able][moves[g & able]].mean() > 0.15)),
-        "decreases": 0, "expected_from_other_runs": round(float(expect[g & able].sum()), 1), "runs": n}
+    ev = float(np.log10(np.maximum(1 - rate[g & able], 1e-3))[chance[g & able]].sum())
+    runs = runs_upper(k, n, int(never.sum()), int(able.sum()))
+    # Arms differ in how often their curves fall. Would even the arm that falls most rarely explain none?
+    quiet = 0.0
+    if c.arm is not None:
+        ratio = []
+        for a in set(c.arm[~g].tolist()):
+            m = (c.arm == a) & ~g
+            if chance[m].sum() >= 40:
+                ratio.append(((down & chance)[m].sum() + 0.5) / max(float((rate * chance)[m].sum()), 1e-9))
+        if len(ratio) >= 8:
+            quiet = -min(ratio) * float(expect[g & able].sum()) / math.log(10)
+    family = int(chance[kin].sum()) >= 10 and (down & chance)[kin].sum() >= 0.5 * (rate * chance)[kin].sum() > 1
+    return max(ev, min(runs, quiet)), {
+        "siblings_differ": bool(c.fine or (family and float(rate[g & able][chance[g & able]].mean()) > 0.05)),
+        "decreases": 0, "expected_from_other_runs": round(float(expect[g & able].sum()), 1), "runs": n,
+        "log10_p_at_the_rate_of_the_quietest_other_arm": round(quiet, 1)}
 
 
 def repeated_values(c, g, kin):
@@ -115,9 +130,11 @@ def repeated_values(c, g, kin):
             if not c.fine:
                 p = max(p, runs_upper(int(full[g].sum()), int(has[g].sum()), int(full.sum()), int(has.sum())))
             # a stretch at either end is the usual fault; one in the middle has more places to be
-            p += math.log10(3 * T if s == 0 or e == T - 1 else T * (T + 1))
+            places = math.log10(3 * T if s == 0 or e == T - 1 else T * (T + 1))
+            p += places
             if best is None or p < best[0]:
-                best = (p, {"evaluations": [s + 1, e + 1], "repeats": h, "of": n, "usual_rate": round(float(r), 3)})
+                best = (p, {"evaluations": [s + 1, e + 1], "repeats": h, "of": n, "usual_rate": round(float(r), 3),
+                            "_places": places})
     # Stale values at scattered evaluations: the same ones in all runs, none of the others.
     at = np.flatnonzero((A >= 3) & (H >= 0.9 * A))
     rest = np.setdiff1d(np.flatnonzero(A), at)
@@ -130,7 +147,8 @@ def repeated_values(c, g, kin):
         p = choice + max(binom_upper(h, n, r), runs_upper(int(full[g].sum()), int(has[g].sum()), int(full.sum()),
                                                           int(has.sum())))
         if h / n > r + 0.4 and (r <= 0.25 or c.fine) and (best is None or p < best[0]):
-            best = (p, {"evaluations": (at + 1).tolist(), "repeats": h, "of": n, "usual_rate": round(float(r), 3)})
+            best = (p, {"evaluations": (at + 1).tolist(), "repeats": h, "of": n, "usual_rate": round(float(r), 3),
+                        "_places": choice})
     return best
 
 
@@ -230,6 +248,18 @@ def follows_training(test, train, g):
         "share_in_other_runs": round(float(r), 3)}
 
 
+def unshared_drops(test, train, g):
+    """Where training collapses for an evaluation, held-out collapses as far; in the group it falls less or not."""
+    def joint(m):
+        fall = (train.step < -0.08 * 512) & (train.X[:, :-1] > 0.9 * 512) & (test.X[:, :-1] > 0.9 * 512)
+        return int(fall[m].sum()), int((fall & (test.step < 0.6 * train.step))[m].sum())
+    (n, k), (N, K) = joint(g), joint(~g)
+    if n < 4 or N < 10 or k > 0.1 * n or K < 0.7 * N:
+        return None
+    return (n - k) * math.log10((N - K + 0.5) / (N + 1)) + (1 if k else 0), {
+        "training_drops": n, "held_out_falls_as_far": k, "in_other_runs": f"{K}/{N}"}
+
+
 def misaligned(test, train, g):
     """Drops hit both curves at the same evaluation; in the group they are one evaluation apart."""
     def drops(c):
@@ -256,18 +286,205 @@ def misaligned(test, train, g):
 # which share that nature, do not show the pattern (or if the values are so fine that noise always shows).
 NATURE = {"smoothed or averaged over evaluations", "running maximum: unsaturated values never go down"}
 
+def _patterns(T):
+    """Sets of evaluations that a fault could touch: all, every m-th, single ones."""
+    t = np.arange(T)
+    out = {"all": np.ones(T, bool)}
+    for m in (2, 3, 4, 5):
+        out |= {f"every {m}. from {o}": t % m == o for o in range(m)}
+    return out | {f"only {k}": t == k for k in range(T)}
+
+
+def _relations(X, least):
+    """Evaluations as a function of others in the same run: name -> (match, able, size of movement)."""
+    n, T = X.shape
+    X = X.astype(np.int64)
+    none = np.zeros((n, T), bool)
+    out = {}
+
+    def put(name, t0, t1, match, size):
+        m, a, s = none.copy(), none.copy(), np.zeros((n, T), np.int64)
+        m[:, t0:t1], s[:, t0:t1] = match, size
+        a[:, t0:t1] = size >= least
+        out[name] = (m, a, s)
+    y = X[:, 1:-1]
+    put("mean of its two neighbours", 1, T - 1, np.abs(2 * y - X[:, :-2] - X[:, 2:]) <= 1, np.abs(X[:, :-2] - X[:, 2:]))
+    y = X[:, 2:]
+    put("mean of the two evaluations before", 2, T, np.abs(2 * y - X[:, 1:-1] - X[:, :-2]) <= 1, np.abs(X[:, 1:-1] - X[:, :-2]))
+    y = X[:, 2:]
+    put("straight continuation of the two before", 2, T, y == 2 * X[:, 1:-1] - X[:, :-2], np.abs(X[:, 1:-1] - X[:, :-2]))
+    y, a, b = X[:, 1:-2], X[:, :-3], X[:, 3:]
+    put("one third of the way to a later evaluation", 1, T - 2, np.abs(3 * y - 2 * a - b) <= 2, np.abs(a - b))
+    y = X[:, 2:-1]
+    put("two thirds of the way from an earlier evaluation", 2, T - 1, np.abs(3 * y - a - 2 * b) <= 2, np.abs(a - b))
+    y = X[:, 2:-2]
+    put("mean of the evaluations two apart", 2, T - 2, np.abs(2 * y - X[:, :-4] - X[:, 4:]) <= 1, np.abs(X[:, :-4] - X[:, 4:]))
+    return out
+
+
+def interpolated(c, g, kin):
+    """Evaluations that were not made: they equal, to the rounding, a value computed from their neighbours."""
+    if not hasattr(c, "relations"):
+        c.relations = _relations(c.X, 200 if c.fine else 3)
+    T, best, tried = c.X.shape[1], None, 0
+    patterns = _patterns(T)
+    tried = math.log10(len(patterns) * len(c.relations))
+    for name, (match, able, size) in c.relations.items():
+        kind = np.digitize(size, [5, 9, 17, 33, 65, 129])  # large movements are hit by chance less often
+        rate = rate_outside(match, able, g, kind)
+        A, H, R = able[g].sum(0), (match & able)[g].sum(0), (rate * able)[g].sum(0)
+        for what, p in patterns.items():
+            n, h = int(A[p].sum()), int(H[p].sum())
+            if n < 6 or h < 0.95 * n:
+                continue
+            rest = int(A[~p].sum())
+            own = (H[~p].sum() + 0.5) / (rest + 1)  # smooth curves fit everywhere, not at chosen places
+            r = min(max(float(R[p].sum()) / n, own if rest >= 6 else 0.5), 0.999)
+            if h / n < r + 0.35:
+                continue
+            q = binom_upper(h, n, r) + tried
+            if best is None or q < best[0]:
+                best = (q, {"evaluations": what, "computed_as": name, "exact_fits": h, "of": n,
+                            "usual_rate": round(float(r), 3), "_places": tried})
+    return best
+
+
+def _could_be_average(X, top):
+    """Which curves could be a rounded average of values in [0, top]? {name: [run]}. A necessary condition."""
+    X = X.astype(float)
+    n, T = X.shape
+    out = {}
+    for w in (2, 3, 4, 5):
+        lo, hi = np.zeros((n, T)), np.full((n, T), float(top))
+        for _ in range(2):
+            for t in range(w, T):
+                d = w * (X[:, t] - X[:, t - 1])
+                lo[:, t] = np.maximum(lo[:, t], lo[:, t - w] + d - w)
+                hi[:, t] = np.minimum(hi[:, t], hi[:, t - w] + d + w)
+            for t in range(T - 1, w - 1, -1):
+                d = w * (X[:, t] - X[:, t - 1])
+                lo[:, t - w] = np.maximum(lo[:, t - w], lo[:, t] - d - w)
+                hi[:, t - w] = np.minimum(hi[:, t - w], hi[:, t] - d + w)
+            for t in range(w - 1, T):
+                s0, s1 = w * X[:, t] - w / 2, w * X[:, t] + w / 2
+                a, b = lo[:, t - w + 1:t + 1].sum(1), hi[:, t - w + 1:t + 1].sum(1)
+                for j in range(t - w + 1, t + 1):
+                    lo[:, j] = np.maximum(lo[:, j], s0 - (b - hi[:, j]))
+                    hi[:, j] = np.minimum(hi[:, j], s1 - (a - lo[:, j]))
+                    a, b = lo[:, t - w + 1:t + 1].sum(1), hi[:, t - w + 1:t + 1].sum(1)
+        out[f"mean of the last {w} evaluations"] = (lo <= hi + 1e-6).all(1)
+    for beta in (0.5, 0.7, 0.8, 0.9):
+        x = (X[:, 1:] - beta * X[:, :-1]) / (1 - beta)
+        e = 0.5 * (1 + beta) / (1 - beta)
+        out[f"exponential average {beta}"] = ((x + e >= 0) & (x - e <= top)).all(1)
+    t = np.arange(1, T)
+    x, e = (t + 1) * X[:, 1:] - t * X[:, :-1], t + 0.5
+    out["mean of all evaluations so far"] = ((x + e >= 0) & (x - e <= top)).all(1)
+    return out
+
+
+def _shuffled_share(x, name, tries=60):
+    """Share of random orders of the values after the climb for which the curve could still be an average."""
+    start = int(np.argmax(x >= 0.9 * x.max())) + 1
+    if len(x) - start < 8:
+        return 1.0
+    rng = np.random.default_rng(0)
+    Y = np.repeat(x[None], tries, axis=0)
+    for y in Y:
+        y[start:] = rng.permutation(y[start:])
+    return (float(_could_be_average(Y, 512)[name].sum()) + 1) / (tries + 1)
+
+
+def averaged(c, g, kin):
+    """Fluctuating curves that could all be averages, although genuine fluctuating curves hardly ever could."""
+    if c.fine:
+        return None  # far from 0 and from the total nothing can be excluded
+    if not hasattr(c, "average"):
+        c.average = _could_be_average(c.X, 512)
+        turns = []
+        for d in c.step:  # changes of direction, small moves left out; a quiet curve has none and says nothing
+            s = np.sign(d[np.abs(d) >= 3])
+            turns.append(int((s[1:] != s[:-1]).sum()))
+        c.turns = np.digitize(turns, [1, 2, 3, 5, 8])
+    best = None
+    for name, fits in c.average.items():
+        able = c.turns >= 1
+        n = int(able[g].sum())
+        if n < 3 or not fits[g & able].all():
+            continue
+        o = able & ~g
+        rate = np.array([(fits[o & (c.turns == s)].sum() + 0.5) / ((o & (c.turns == s)).sum() + 1) for s in range(6)])
+        p = float(np.log10(rate[c.turns[g & able]]).sum()) + math.log10(len(c.average))
+        if p > WARNING:
+            continue
+        # A curve away from 0 and 512 could always be an average. So compare each run with itself: how often
+        # does the same set of plateau values, in random order, still pass?
+        own = [_shuffled_share(c.X[i], name) for i in np.flatnonzero(g & able)]
+        rate_run = np.maximum(rate[c.turns[g & able]], own)
+        p = float(np.log10(rate_run).sum()) + math.log10(len(c.average))
+        if best is None or p < best[0]:
+            best = (p, {"could_be": name, "fluctuating_runs": n,
+                        "share_in_other_fluctuating_runs": round(float(fits[o].mean()), 3) if o.any() else 0.0})
+    return best
+
+
+def constant_evaluation(c, g, kin):
+    """At one evaluation all runs of the group have the same value although other runs differ there."""
+    T, best = c.X.shape[1], None
+    for t in range(T):
+        v = c.X[g, t]
+        if (v != v[0]).any() or not 0 < t:
+            continue
+        beside = c.X[g][:, [x for x in (t - 1, t + 1) if x < T]]
+        # Runs that sit at this value anyway, or just arrive there or leave, say nothing.
+        n = int((np.abs(beside - v[0]).min(axis=1) >= (2000 if c.fine else 15)).sum())
+        if n < 3:
+            continue
+        near = c.X[~g][:, max(t - 1, 0):t + 2]
+        r = max(((c.X[~g, t] == v[0]).sum() + 0.5) / ((~g).sum() + 1), float((near == v[0]).mean()))
+        p = n * math.log10(r) + math.log10(T) if r < 0.6 else 0.0
+        if best is None or p < best[0]:
+            best = (p, {"evaluation": t, "common_value": int(v[0]), "usual_rate": round(float(r), 3), "runs": n})
+    return best
+
+
+def shifted_ceiling(c, g, kin):
+    """Solved runs settle at one common value below the ceiling: an offset or a factor was applied."""
+    top = c.X.max(1)
+    often = (c.X == top[:, None]).sum(1)
+    settled = (often >= 4) & (top > 0.8 * 512) if not c.fine else np.zeros(len(top), bool)
+    n = int(settled[g].sum())
+    if n < 3 or (top[g & settled] != top[g & settled][0]).any() or top[g & settled][0] > 509:
+        return None  # one or two permutations that a model never learns are no fault of the log
+    if top[g].max() > top[g & settled][0]:
+        return None
+    below = settled & (top < 512)
+    r = (below[~g].sum() + 0.5) / (settled[~g].sum() + 1)
+    return max(n * math.log10(r), runs_upper(n, n, int(below.sum()), int(settled.sum()))), {
+        "common_maximum": int(top[g & settled][0]), "settled_runs": n, "share_in_other_runs": round(float(r), 3)}
+
+
 SINGLE = {
+    "one evaluation has the same value in all runs of the group": constant_evaluation,
+    "solved runs settle at a common value below the ceiling": shifted_ceiling,
     "running maximum: unsaturated values never go down": running_maximum,
     "repeated values: forward-filled, stale or shifted evaluations": repeated_values,
     "smoothed or averaged over evaluations": smoothed,
     "two neighbouring evaluations exchanged": swapped,
     "last value replaced by the best one": best_for_last,
+    "evaluations computed from their neighbours instead of made": interpolated,
+    "every curve is an average over evaluations": averaged,
     "values on a coarser grid: another number of test items": other_denominator,
 }
 DOUBLE = {
+    "held-out exactness does not fall when training does: it was processed": unshared_drops,
     "held-out column holds training exactness": follows_training,
     "held-out and training columns are one evaluation apart": misaligned,
 }
+
+
+def _shown(ev):
+    return {a: _shown(b) if isinstance(b, dict) else b for a, b in ev.items() if not a.startswith("_")}
 
 
 def _siblings(ev):
@@ -294,24 +511,65 @@ def check_groups(channels: list[Channel], groups: dict, file: str, add) -> None:
                 parts[what].append((res[0], channel, res[1]))
         for what, v in parts.items():
             if len(v) == 2 and v[0][2].get("evaluations") == v[1][2].get("evaluations"):  # both curves, same fault
-                s = min(v[0][0] + v[1][0], 0.0)
+                shared = min(v[0][2].get("_places", 0), v[1][2].get("_places", 0))  # the place is chosen once
+                s = min(v[0][0] + v[1][0] - shared, 0.0)
                 v.append((s + math.log10(1 - math.log(10) * s), "test and train", {a: b for _, a, b in v}))
-            p, channel, ev = min(v, key=lambda x: x[0])
-            p += math.log10(tests)
+            v = [(p + math.log10(tests), channel, ev, what not in NATURE or _siblings(ev)) for p, channel, ev in v]
+            p, channel, ev, decisive = min(v, key=lambda x: (not (x[0] < ERROR and x[3]), x[0]))
             if p < WARNING:
-                found[(what, channel)].append((p, name, level, g, ev))
+                found[(what, channel)].append((p, name, level, g, ev, p < ERROR and decisive))
     for (what, channel), lst in found.items():
         told = np.zeros(len(lst[0][3]), bool)
-        for p, name, level, g, ev in sorted(lst, key=lambda x: x[0]):
+        for p, name, level, g, ev, hard in sorted(lst, key=lambda x: (not x[5], x[0])):
             if (told & g).sum() > 0.5 * g.sum():
                 continue  # the same runs under a wider or narrower heading
             told |= g
-            add("group_transform", "error" if p < ERROR and (what not in NATURE or _siblings(ev)) else "warning",
+            add("group_transform", "error" if hard else "warning",
                 {"file": file, "arm": name, "level": level, "field": channel}, what,
-                {"log10_p": round(p, 1), "tests": tests, **ev})
+                {"log10_p": round(p, 1), "tests": tests, **_shown(ev)})
 
 
 def curve_state(X):
     """Level bin and direction of the last step: the state on which chance rates depend."""
     up = np.concatenate([np.zeros((len(X), 1), int), np.sign(np.diff(X, axis=1)).astype(int)], axis=1) + 1
     return np.digitize(X, STATES) * 3 + up
+
+
+def check_single_runs(channels: list[Channel], names: list, where, add) -> None:
+    """Interpolated evaluations in one run: both channels of the run must agree on the pattern."""
+    if len(channels) == 2:
+        test, train = channels
+        fall = (train.step < -0.08 * 512) & (train.X[:, :-1] > 0.9 * 512) & (test.X[:, :-1] > 0.9 * 512)
+        apart = fall & ~(test.step < 0.6 * train.step)
+        N, K = int(fall.sum()), int(apart.sum())
+        for i in np.flatnonzero(apart.sum(1) >= 2):
+            n, k = int(fall[i].sum()), int(apart[i].sum())
+            r = (K - k + 0.5) / (N - n + 1)
+            p = binom_upper(k, n, r) + math.log10(len(names))
+            if N - n >= 40 and r < 0.1 and p < -1:
+                add("curve_shape", "error" if p < -4 else "warning", where(i, "test_*"),
+                    "held-out exactness does not follow the drops of training exactness in the same run",
+                    {"training_drops": n, "not_followed": k, "share_not_followed_in_other_runs": round(r, 3),
+                     "log10_p": round(p, 1)})
+    T = channels[0].X.shape[1]
+    P = np.stack(list(_patterns(T).values())).astype(int)
+    some = np.zeros(len(names), bool)
+    for c in channels:
+        c.relations = getattr(c, "relations", None) or _relations(c.X, 200 if c.fine else 3)
+        for match, able, _ in c.relations.values():
+            n, h = able.astype(int) @ P.T, (match & able).astype(int) @ P.T
+            some |= ((n >= 6) & (h >= 0.95 * n)).any(1)
+    for i in np.flatnonzero(some):
+        g = np.zeros(len(names), bool)
+        g[i] = True
+        found = [(c.name, r) for c in channels if (r := interpolated(c, g, None)) is not None]
+        if not found:
+            continue
+        p = sum(r[0] - r[1]["_places"] for _, r in found) + max(r[1]["_places"] for _, r in found)
+        if len({r[1]["evaluations"] for _, r in found}) > 1:
+            p = min(r[0] for _, r in found)
+        p += math.log10(len(names))
+        if p < WARNING - 1:
+            add("derived_values", "error" if p < ERROR - 1 else "warning", where(i, found[0][0]),
+                "evaluations are computed from their neighbours instead of made",
+                {"log10_p": round(p, 1), **{a: _shown(r[1]) for a, r in found}})

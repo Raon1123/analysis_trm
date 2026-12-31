@@ -57,11 +57,11 @@ def closest_stretches(X, widths, lo, hi, least_move, grain, need=2):
     return out
 
 
-def verdict(gap: float, expected: float, resolved: bool) -> str | None:
+def verdict(gap: float, expected: float, resolved: bool, fine: bool = False) -> str | None:
     """error, warning or None from the gap to the next pair and the log10 expected number of such pairs."""
     if not resolved:  # only two values to compare, or the next pairs are as close as the grid allows
         return "warning" if gap >= 3 and expected <= -3 else None
-    if (gap >= 3 and expected <= -3) or (gap >= 8 and expected <= -1.5):
+    if (gap >= 3 and expected <= -3) or (fine and gap >= 8 and expected <= -1.5):
         return "error"
     return "warning" if gap >= 2.5 and expected <= -2 else None
 
@@ -98,5 +98,5 @@ def find_shared(X, widths, lo, hi, least_move, grain):
             if old is None or e < old["log10_expected_by_chance"]:
                 out[(i, j)] = {"log10_expected_by_chance": round(e, 1), "evaluations": w, "first_evaluation":
                                int(start[i, j]), "shift": int(shift[i, j]), "distance": round(d, 4),
-                               "next_closest_pair": round(nxt, 4), "verdict": verdict(nxt / d, e, nxt >= 5 * grain and count[i, j] >= 3)}
+                               "next_closest_pair": round(nxt, 4), "verdict": verdict(nxt / d, e, nxt >= 5 * grain and count[i, j] >= 3, hi > 1000)}
     return {p: ev for p, ev in out.items() if ev["verdict"]}

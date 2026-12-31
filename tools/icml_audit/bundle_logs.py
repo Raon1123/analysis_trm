@@ -18,6 +18,7 @@ import numpy as np
 
 from .bundle_design import (ARMS, BUDGET, EVAL_SET, EVAL_STEPS, K_F, P12, P8, RUNS, SD_RUNS,
                             SUDOKU_SET, SUDOKU_STEPS)
+from .bundle_derived import find_derived_fine
 from .bundle_groups import Channel, check_groups
 from .bundle_shared import find_shared
 
@@ -256,6 +257,7 @@ def check_rows(rows: list[dict], add) -> None:
             _check_derived(r, e)
             _check_shape(r, e)
     _check_shared_measurements(rows, add)
+    _check_odd_formats(rows, add)
     _check_leak([r for r in rows if not (np.isnan(r["_test"]).any() or np.isnan(r["_train"]).any())], add)
     _check_groups(rows, add)
 
@@ -308,6 +310,18 @@ def _check_shape(r, e):
         if (fresh % g == 0).all() and bits >= 16:
             e("curve_values", "test_*/train_*", f"all values are multiples of 1/{EVAL_SET // g}: another evaluation size?",
               {"values": len(fresh)}, "error" if bits >= 24 else "warning")
+            break
+
+
+def _check_odd_formats(rows, add):
+    """Where practically all rows record a quantity on one grid, a row off that grid comes from elsewhere."""
+    for m in (2048, 1024, 512):
+        off = [r for r in rows if r["halt"] == "1" and abs(num(r["train_exact_accuracy_last"]) * m % 1) > 1e-6]
+        total = sum(r["halt"] == "1" for r in rows)
+        if total >= 100 and len(off) <= 0.02 * total:
+            for r in off:
+                add("summary_values", "warning", where_of(r, "train_exact_accuracy_last"),
+                    f"value is not a multiple of 1/{m} as in the other halt-1 runs", {"row": r["train_exact_accuracy_last"]})
             break
 
 
@@ -369,6 +383,17 @@ def _check_groups(rows, add):
             add("runtime", "error" if whole and guess else "warning", where_of(r, "runtime_s"),
                 "wall time is far from all other runs" + (f": looks like {guess}, not seconds" if guess else ""),
                 {"row": r["runtime_s"], "ratio_to_median": float(f"{ratio:.3g}")})
+    # Where wall times are typical of an arm, a run with the time of another arm is mislabelled.
+    whole = [(k, r) for k, g in groups.items() if len(g) >= 3 for r in g
+             if num(r["n_dirs_for_name"]) == 1 and num(r["last_step"]) == BUDGET]
+    centre = {k: float(np.median([num(r["runtime_s"]) for r in g])) for k, g in groups.items() if len(g) >= 3}
+    ratio = np.array([num(r["runtime_s"]) / centre[k] for k, r in whole])
+    if len(ratio) >= 100 and (np.abs(np.log(ratio)) < 0.2).mean() > 0.97:
+        for (k, r), x in zip(whole, ratio):
+            fits = sorted({o[0] for o, c in centre.items() if abs(math.log(num(r["runtime_s"]) / c)) < 0.12})
+            if (x > 1.5 or x < 1 / 1.5) and fits:
+                add("runtime", "error", where_of(r, "runtime_s"), "wall time contradicts the arm label: it is typical of other arms",
+                    {"row": r["runtime_s"], "arm_median": round(centre[k], 1), "typical_of": fits[:6]})
     # Mean supervision steps at halt 16: a value that belongs to another arm's range.
     for field in ("train_steps_mean_ds",):  # wall time depends on the machine
         val = {k: np.array([num(r[field]) for r in g]) for k, g in groups.items() if k[1] == "16" and len(g) >= 9}
@@ -561,6 +586,11 @@ def _sd_battery(names, X, by_run, add):
     for (i, j), ev in find_shared(C, (4, 5, 7, 10), 100, SUDOKU_SET - 100, 3000, 3).items():
         add("copied_curve", ev.pop("verdict"), {**where_of(by_run[names[i]][0], "test_exact"), "other_run": names[j]},
             "two runs share a stretch of the accuracy curve, several times closer than any other pair", ev)
+    for rms, nxt, i, src, what in find_derived_fine(C):
+        add("derived_curve", "error", where_of(by_run[names[i]][0], "test_exact"),
+            f"the accuracy curve of this run is a function of other runs: {what}",
+            {"sources": [names[s] for s in src], "rms_in_puzzles": round(rms, 2), "next_best_fit_of_any_other_run":
+             round(nxt, 1)})
     arms = np.array([by_run[n][0]["arm"] for n in names])
     up = np.concatenate([np.zeros((len(C), 1), int), np.sign(np.diff(C, axis=1)).astype(int)], axis=1) + 1
     state = np.arange(C.shape[1])[None] * 3 + up  # chance rates by evaluation and direction of the last step

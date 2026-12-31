@@ -13,7 +13,8 @@ import numpy as np
 
 from .bundle_design import EVAL_SET
 from .bundle_kernel import TOL, Kernel, copy_evidence, shared_stretch, tail_expectation
-from .bundle_groups import Channel, check_groups, curve_state
+from .bundle_derived import ERROR as FIT_ERROR, find_derived
+from .bundle_groups import Channel, check_groups, check_single_runs, curve_state
 from .bundle_logs import TEST, where_of
 from .bundle_shared import find_shared
 
@@ -28,7 +29,9 @@ def check_curves(rows: list[dict], add) -> None:
         return
     X = {k: np.stack([np.round(r["_" + k] * EVAL_SET) for r in good]).astype(np.int32) for k in KINDS}
     model = {k: Kernel(X[k]) for k in KINDS}
-    _group_battery(good, X, add)
+    masks = _group_battery(good, X, add)
+    _swapped_groups(good, X, model, masks, add)
+    _derived(good, X, model, add)
     shared, maybe = _shared_content(good, X, model, add)
     _one_channel(good, X, shared, maybe, add)
     known = _copies(good, X, model, add, shared) | shared
@@ -51,7 +54,51 @@ def _group_battery(good, X, add):
     arm = np.array([r["_label"] for r in good])
     masks = {n: (level, g, np.isin(arm, arm[g]) & ~g if level == "arm x k" else np.zeros(len(good), bool))
              for n, (level, g) in masks.items()}
-    check_groups([Channel(k, X[k].astype(int), 3, 505, 512, curve_state(X[k])) for k in KINDS], masks, "logs/", add)
+    twin = {"R2:TRM": "REF:TRM", "R2:g7": "REF:g7", "R4:singlez": "REF:singlez"}  # the same model and halt
+    for a, b in [*twin.items(), *((b, a) for a, b in twin.items())]:
+        if a in masks and b in masks:
+            masks[a] = (*masks[a][:2], masks[b][1])
+    channels = [Channel(k, X[k].astype(int), 3, 505, 512, curve_state(X[k]),
+                        arm=np.array([r["_label"] for r in good])) for k in KINDS]
+    check_groups(channels, masks, "logs/", add)
+    check_single_runs(channels, good, lambda i, kind: where_of(good[i], f"{kind}_*"), add)
+    return masks
+
+
+def _swapped_groups(good, X, model, masks, add):
+    """Two neighbouring evaluations exchanged in all runs of a group: likelihood ratios add up."""
+    n, T = X["test"].shape
+    size = np.zeros((n, T - 1))
+    for k in KINDS:
+        size = np.maximum(size, np.abs(np.diff(X[k].astype(int), axis=1)))
+    runs, at = np.nonzero(size >= 8)
+    gain = np.zeros((n, T - 1))
+    gain[runs, at] = np.clip(sum(model[k].swap_gain(runs, at) for k in KINDS), -4, 4)
+    t = np.arange(T - 1)
+    places = {f"{s} and {s + 1}": t == s for s in t} | {"all pairs from 0": t % 2 == 0, "all pairs from 1": t % 2 == 1}
+    price, best = np.log10(len(places) * len(masks)), {}
+    for name, (level, g, _) in masks.items():
+        for word, p in places.items():
+            part = gain[g][:, p]
+            total = float(part.sum()) - price
+            if total > best.get(word, (3.0,))[0] and (part != 0).any(1).sum() >= 3:
+                best[word] = (total, name, level, int((part > 0).sum()), int((part != 0).sum()))
+    for word, (total, name, level, better, of) in best.items():
+        if better >= 0.7 * of:
+            add("group_transform", "error" if (total > 10 and better >= 0.8 * of) or total > 15 else "warning",
+                {"file": "logs/", "arm": name, "level": level, "field": "test_* and train_*"},
+                "two neighbouring evaluations exchanged in the whole group",
+                {"evaluations": word, "log10_likelihood_ratio": round(total, 1), "more_plausible_exchanged": better, "of": of})
+
+
+def _derived(good, X, model, add):
+    """Runs that are a function of other runs."""
+    fits = find_derived(X, {k: model[k].closeness() for k in KINDS}, [f"{r['_label']} k={r['k']}" for r in good])
+    many = len(fits) > 6  # smooth curves of one family are means of each other by nature
+    for ev, i, src, what, detail in fits:
+        add("derived_curve", "error" if ev > FIT_ERROR and not (many and "training only" in what) else "warning", where_of(good[i], "test_* and train_*"),
+            f"this run is a function of other runs: {what}",
+            {"sources": [good[s]["run_name"] for s in src[:6]], "log10_evidence": round(ev, 1), **detail})
 
 
 def _one_channel(good, X, shared, maybe, add):
@@ -97,11 +144,17 @@ def _shared_content(good, X, model, add):
         beyond = shared_stretch(X, strict, kinds)[0]  # the same, but a smooth climb counts as one coincidence
         e = np.full((n, n), 9.0)
         e[iu] = np.log10(tail_expectation(score[iu]))
+        high, high_strict = (np.sort(v[iu])[::-1] for v in (score, beyond))
         for i, j in zip(*np.nonzero((e < -2) & (score > 7))):
+            above = score[i, j] - high[high < score[i, j]][0] if len(kinds) == 2 else 0.0
+            above_strict = beyond[i, j] - high_strict[high_strict < beyond[i, j]][0]
+            alone = above >= 3 and above_strict >= 1 and beyond[i, j] > 5.5  # clear of every other pair, both ways
+            whole = X["test"][i][(X["test"][i] > 2) & (X["test"][i] < 500)]
+            alone &= last[i, j] - first[i, j] == X["test"].shape[1] - 1 and len(set(whole.tolist())) >= 8
             a, b = int(first[i, j]), int(last[i, j])
             part = X["test"][i, a:b + 1]
             low = part[(part > 2) & (part < 500)]
-            note(int(i), int(j), e[i, j], bool(e[i, j] < -3 and score[i, j] > 8 and beyond[i, j] > (6.5 if len(kinds) == 2 else 8.5)),
+            note(int(i), int(j), e[i, j], bool(e[i, j] < -3 and score[i, j] > 8 and (alone or beyond[i, j] > (6.5 if len(kinds) == 2 else 8.5))),
                  "two runs share " + ("both curves" if len(kinds) == 2 else "the held-out curve")
                  + (" at every evaluation" if b - a == X["test"].shape[1] - 1 else f" from evaluation {a} to {b}")
                  + ": copied, or continued from the wrong run",
@@ -111,28 +164,31 @@ def _shared_content(good, X, model, add):
                   "evidence_without_smooth_parts": round(float(beyond[i, j]), 1)})
     both = np.concatenate([X["test"], X["train"]], axis=1).astype(np.float32)
     rms = np.sqrt(np.stack([(np.minimum(np.abs(both - v), 40) ** 2).mean(1) for v in both]))
+    worst = np.stack([np.abs(both - v).max(1) for v in both])
     mid = ((X["test"] > 26) & (X["test"] < 486)).sum(1)
     mid = np.minimum(mid[:, None], mid[None])[iu]
-    wide = np.ptp(X["test"], axis=1) >= 100
-    climbs = (wide[:, None] & wide[None])[iu]
-    for least in (2, 6, 12):  # curves with more unsolved, unsaturated evaluations are compared among themselves
-        use = (mid >= least) & climbs
+    reach = np.ptp(X["test"], axis=1)
+    reach = np.minimum(reach[:, None], reach[None])[iu]
+    # Curves with more unsolved, unsaturated evaluations, or a full climb, are compared among themselves.
+    views = [(rms[iu], (mid >= k) & (reach >= 100), 0.3, 2.2) for k in (2, 6, 12)]
+    views += [(worst[iu], (mid >= k) & (reach >= 300), 0.5, 6.5) for k in (1, 3)]
+    for value, use, grain, near in views:
         if use.sum() < 1000:
             continue
-        gap = rms[iu][use]
-        close = -np.log10(gap + 0.3)
+        gap = value[use]
+        close = -np.log10(gap + grain)
         s = np.sort(close)[::-1]
         lo, hi = 10, min(1000, len(s) // 4)
         rate = np.log10(hi / lo) / max(s[lo - 1] - s[hi - 1], 1e-6)
-        e = np.log10(lo) - rate * (close - s[lo - 1]) + np.log10(3)
-        for q in np.flatnonzero((e < -2) & (gap < 2.2)):
-            others = gap[(gap > gap[q])]
-            alone = len(others) > 0 and float(others.min()) >= 3 * float(gap[q])
+        e = np.log10(lo) - rate * (close - s[lo - 1]) + np.log10(len(views))
+        for q in np.flatnonzero((e < -2) & (gap < near)):
+            others = gap[gap > gap[q]]
+            alone = len(others) > 0 and float(others.min()) + grain >= 2.5 * (float(gap[q]) + grain)
             i, j = int(iu[0][use][q]), int(iu[1][use][q])
             note(i, j, e[q], bool(e[q] < -3 and alone), "two runs climb along the same path within a few permutations, far closer "
                  "than any unrelated pair: one is a copy with noise",
-                 {"rms_difference": round(float(rms[i, j]), 2), "tenth_closest_pair": round(float(10 ** -s[lo - 1] - 0.3), 2),
-                  "largest_heldout_difference": int(np.abs(X["test"][i] - X["test"][j]).max())})
+                 {"rms_difference": round(float(rms[i, j]), 2), "largest_difference": int(worst[i, j]),
+                  "tenth_closest_pair": round(float(10 ** -s[lo - 1] - grain), 2)})
     hard, soft = set(), {}
     for (i, j), (_, severe, message, evidence) in sorted(found.items(), key=lambda x: x[1][0]):
         where = {**where_of(good[i], "test_*/train_*"), "other_run": good[j]["run_name"]}

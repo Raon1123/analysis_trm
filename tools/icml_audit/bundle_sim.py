@@ -19,7 +19,7 @@ import numpy as np
 from . import bundle_claims as bc
 from . import bundle_design as bd
 from . import bundle_logs as bl
-from .bundle_data import _codes, compose_power, orders
+from .bundle_data import _codes, compose_power, cycle_types as _cycles, orders
 
 DEFS = {
     "first_reach_step": "step of the first of the 25 evaluations with held-out exactness >= 0.9; null if none within "
@@ -1768,3 +1768,227 @@ for _name in TRANSFORMS:
         _transform_fault(_name, _whole)
         if _name not in ("coarser", "training_in_heldout"):
             _sd_transform_fault(_name, _whole)
+
+
+# -- curves derived from other runs, and evaluations derived from other evaluations
+def _counts(r, kind):
+    return np.round(curve(r, kind) * 512)
+
+
+def _varied(b, rng, n):
+    """Runs with a visible climb, so that a function of them is not trivially flat."""
+    rs = [r for r in _live(b) if np.ptp(curve(r, "test")) > 0.3]
+    if len(rs) < n + 1:
+        return None
+    return [rs[i] for i in rng.choice(len(rs), n, replace=False)]
+
+
+def _derive(name, fn, sources, stretch=False):
+    def fault_fn(b, rng):
+        rs = _varied(b, rng, sources)
+        if rs is None:
+            return None
+        y = _pick(rng, [r for r in _live(b) if all(r is not x for x in rs)])
+        w = float(rng.uniform(0.25, 0.75))
+        s = int(rng.integers(5, 10)) if stretch else 0
+        for kind in ("test", "train"):
+            v = _counts(y, kind)
+            v[s:] = np.round(fn([_counts(r, kind) for r in rs], w))[s:]
+            put(y, kind, v / 512)
+        b.refresh()
+        return " + ".join(r["run_name"] for r in rs) + " -> " + y["run_name"]
+    fault_fn.__name__ = f"derived_{name}"
+    fault(fault_fn)
+
+
+_derive("mean_of_two", lambda v, w: (v[0] + v[1]) / 2, 2)
+_derive("mean_of_two_from_some_evaluation", lambda v, w: (v[0] + v[1]) / 2, 2, stretch=True)
+_derive("weighted_mean", lambda v, w: w * v[0] + (1 - w) * v[1], 2)
+_derive("maximum_of_two", lambda v, w: np.maximum(v[0], v[1]), 2)
+_derive("minimum_of_two", lambda v, w: np.minimum(v[0], v[1]), 2)
+_derive("scaled", lambda v, w: (0.8 + 0.3 * w) * v[0], 1)
+
+
+@fault
+def derived_mean_of_cell(b, rng):
+    label, k = "R1:TRM" if rng.random() < 0.5 else "R1:g7", _pick(rng, bd.K_F)
+    rs = b.find(label, k)
+    y = _pick(rng, rs)
+    for kind in ("test", "train"):
+        put(y, kind, np.round(np.mean([_counts(r, kind) for r in rs if r is not y], axis=0)) / 512)
+    b.refresh()
+    return y["run_name"]
+
+
+def _sd_derive(name, fn, sources):
+    def fault_fn(b, rng):
+        names = list(rng.choice(list(bd.SD_RUNS), sources + 1, replace=False))
+        e = {n: [x for x in b.ev if x["run"] == n] for n in names}
+        v = [np.array([float(x["test_exact"]) for x in e[n]]) * bd.SUDOKU_SET for n in names[1:]]
+        for x, y in zip(e[names[0]], np.clip(np.round(fn(v)), 1, bd.SUDOKU_SET)):
+            x["test_exact"] = repr(float(y / bd.SUDOKU_SET))
+        _sd_sync(b)
+        return " + ".join(names[1:]) + " -> " + names[0]
+    fault_fn.__name__ = f"sd_derived_{name}"
+    fault(fault_fn)
+
+
+_sd_derive("mean_of_two", lambda v: (v[0] + v[1]) / 2, 2)
+_sd_derive("weighted_mean", lambda v: 0.7 * v[0] + 0.3 * v[1], 2)
+_sd_derive("scaled", lambda v: 0.93 * v[0], 1)
+
+
+def interpolate(name, v):
+    v = v.astype(float).copy()
+    if name == "even_from_neighbours":
+        v[1:-1:2] = np.round((v[0:-2:2] + v[2::2]) / 2)
+    elif name == "two_of_three_from_neighbours":
+        for t in range(1, len(v) - 2, 3):
+            v[t], v[t + 1] = np.round((2 * v[t - 1] + v[t + 2]) / 3), np.round((v[t - 1] + 2 * v[t + 2]) / 3)
+    elif name == "every_fourth_missing":
+        v[3:-1:4] = np.round((v[2:-2:4] + v[4::4][: len(v[3:-1:4])]) / 2)
+    elif name == "cumulative_mean":
+        v = np.round(np.cumsum(v) / np.arange(1, len(v) + 1))
+    elif name == "exponential_average":
+        x = v[0]
+        for t in range(len(v)):
+            x = 0.7 * x + 0.3 * v[t]
+            v[t] = np.round(x)
+    elif name == "all_pairs_swapped":
+        w = v.copy()
+        v[1:-1:2], v[2::2] = w[2::2], w[1:-1:2]
+    elif name == "second_half_reversed":
+        v[12:] = v[12:][::-1].copy()
+    return v
+
+
+INTERPOLATIONS = ("even_from_neighbours", "two_of_three_from_neighbours", "every_fourth_missing", "cumulative_mean",
+                  "exponential_average", "all_pairs_swapped", "second_half_reversed")
+
+
+def _interpolation_fault(name, whole):
+    def fn(b, rng):
+        rs, where = _group(b, rng, whole)
+        changed = False
+        for r in rs:
+            for kind in ("test", "train"):
+                v = interpolate(name, _counts(r, kind))
+                changed |= not np.array_equal(v, _counts(r, kind))
+                put(r, kind, v / 512)
+        if not changed:
+            return None
+        b.refresh()
+        return where
+    fn.__name__ = f"{'group' if whole else 'one'}_{name}"
+    fault(fn)
+
+
+for _name in INTERPOLATIONS:
+    for _whole in (True, False):
+        _interpolation_fault(_name, _whole)
+
+
+# -- datasets that satisfy every row-wise rule and are still not two independent uniform samples
+def _rebuild(b, train, test):
+    b.data = {"train": pack(train), "test": pack(test)}
+
+
+@fault
+def data_test_translated_from_train(b, rng):
+    tr, tau = _perms(b, "train"), rng.permutation(bd.N)
+    p = tau[tr]
+    p = p[(orders(p) > 5) & ~np.isin(_codes(p), _codes(tr))][:1000]
+    _rebuild(b, tr, p)
+    return "values permuted by a fixed permutation"
+
+
+@fault
+def data_neighbour_constraint(b, rng):
+    p = draw(rng, 40000, 5)
+    p = p[np.abs(p[:, 0] - p[:, 1]) > 1][:6000]
+    _rebuild(b, p[:5000], p[5000:])
+    return "first two values never adjacent"
+
+
+@fault
+def data_rows_by_order(b, rng):
+    tr = _perms(b, "train")
+    _rebuild(b, tr[np.argsort(orders(tr), kind="stable")], _perms(b, "test"))
+    return "train sorted by order"
+
+
+@fault
+def data_even_only(b, rng):
+    p = draw(rng, 16000, 5)
+    _, ret = _cycles(p)
+    p = p[(bd.N - (1.0 / ret).sum(1).round()) % 2 == 0][:6000]
+    _rebuild(b, p[:5000], p[5000:])
+    return "even permutations"
+
+
+@fault
+def data_relabelled_pairs(b, rng):
+    p = draw(rng, 3000, 5)
+    q = np.roll((p + 3) % bd.N, 3, axis=1)
+    p = np.concatenate([p, q])
+    p = p[np.unique(_codes(p), return_index=True)[1]]
+    p = p[rng.permutation(len(p))]
+    extra = draw(rng, 6000 - len(p), 5, seen=set(_codes(p).tolist()))
+    p = np.concatenate([p, extra])[rng.permutation(6000)]
+    _rebuild(b, p[:5000], p[5000:])
+    return "3000 permutations and their relabelled copies"
+
+
+@fault
+def data_one_cycle_type_missing(b, rng):
+    p = draw(rng, 9000, 5)
+    p = p[orders(p) != 21][:6000]
+    _rebuild(b, p[:5000], p[5000:])
+    return "no 7-3 cycles"
+
+
+@fault
+def group_offset(b, rng):
+    rs, where = _group(b, rng, True)
+    for r in rs:
+        put(r, "test", (_counts(r, "test") - 6).clip(0) / 512)
+    b.refresh()
+    return where
+
+
+@fault
+def group_scaled(b, rng):
+    rs, where = _group(b, rng, True)
+    for r in rs:
+        put(r, "test", _counts(r, "test") * 0.97 / 512)
+    b.refresh()
+    return where
+
+
+@fault
+def group_missing_evaluation_as_zero(b, rng):
+    rs, where = _group(b, rng, True)
+    t = int(rng.integers(8, 23))
+    for r in rs:
+        for kind in ("test", "train"):
+            v = _counts(r, kind)
+            v[t] = 0
+            put(r, kind, v / 512)
+    b.refresh()
+    return where
+
+
+@fault
+def data_extra_file(b, rng):
+    b.data["test"]["mask"] = np.ones(1000, dtype=np.int32)
+    return "all__mask.npy"
+
+
+@fault
+def derived_heldout_mean_of_two(b, rng):
+    rs = _varied(b, rng, 3)
+    if rs is None:
+        return None
+    put(rs[2], "test", np.round((_counts(rs[0], "test") + _counts(rs[1], "test")) / 2) / 512)
+    b.refresh()
+    return " + ".join(r["run_name"] for r in rs[:2]) + " -> " + rs[2]["run_name"]

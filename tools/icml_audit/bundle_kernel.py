@@ -98,6 +98,31 @@ class Kernel:
             total += np.log10(((np.abs(ahead - curves[:, t, None]) <= w).sum(1) + 0.5) / (near.shape[1] + 1))
         return total
 
+    def swap_gain(self, runs: np.ndarray, at: np.ndarray) -> np.ndarray:
+        """log10 likelihood ratio of evaluations ``at`` and ``at + 1`` exchanged against as recorded."""
+        n, T = len(runs), self.X.shape[1]
+        plain = self.X[runs].astype(float)
+        flip = plain.copy()
+        q = np.arange(n)
+        flip[q, at], flip[q, at + 1] = plain[q, at + 1], plain[q, at]
+        gain = np.zeros(n)
+        for sign, Y in ((1, flip), (-1, plain)):
+            U = np.arcsin(np.sqrt(Y / SIZE)).astype(np.float32)
+            for k in range(4):
+                t = at + k
+                ok = np.flatnonzero((t >= 1) & (t < T))
+                for s in range(0, len(ok), 512):
+                    j = ok[s:s + 512]
+                    tt = t[j]
+                    state = np.stack([U[j, tt - 1], U[j, np.maximum(tt - 2, 0)]], axis=1)
+                    near = self._neighbours(state, runs[j], tt == 1)
+                    ahead = SIZE * np.sin(np.clip(state[:, :1] + self.step[near], 0, np.pi / 2)) ** 2
+                    y = Y[j, tt]
+                    w = 3 + 0.05 * np.minimum(y, SIZE - y)[:, None]
+                    p = ((np.abs(ahead - y[:, None]) <= w).sum(1) + 0.5) / (near.shape[1] + 1)
+                    gain[j] += sign * np.log10(p)
+        return gain
+
 
 def copy_evidence(X, cost, lag=0, miss=3.0, most_missing=3, floor=5.0, runs=None):
     """Pairs of curves that stay close to each other at (almost) every evaluation.
