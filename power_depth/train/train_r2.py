@@ -1,15 +1,15 @@
 """Round 2 trainer. Same network as round 1 (softnet.py, c=16, h=4, m=64), final answer sigma^k as the only target.
 
 Phase A  search: step size 3e-3, small batches, half single n-cycles and half uniform permutations.
-Phase B  settle: starts once every validation answer on n-cycles is right twice in a row; step size 1e-3, larger batches,
-         mostly mixed cycle lengths. Falls back to A if the n-cycles are lost for 4 checks in a row.
+Phase B  settle: starts once every validation answer on n-cycles is right twice in a row; step size swings between lrA and
+         lrA/10 (cosine, period 2000 steps), larger batches, mostly mixed cycle lengths. Falls back to A if the n-cycles are lost for 4 checks in a row.
 Phase C  grow: starts once all validation answers are right 4 times in a row in B, or when `budget` steps are used up.
-         Fixed length; larger n (up to 96) mixed in; step size falls from 1e-3 to 2e-5.
+         Fixed length; larger n (up to n_wide) mixed in; step size falls from lrB to lrB/50.
 The rule and the budget do not depend on whether the power is at the limit or past it.
 
 python train_r2.py --keys sym|pos --L 3 --k 14 --seed 110 [--out noncandidates_r2]
 """
-import argparse, json, os, sys, time
+import argparse, json, math, os, sys, time
 import torch
 import torch.nn.functional as F
 from perms import power, random_cycles, random_perms
@@ -18,8 +18,8 @@ from softnet import NET_KEYS, SoftNet
 HERE = os.path.dirname(os.path.abspath(__file__))
 torch.set_num_threads(1)
 VAL_SEED_OFFSET = 10_000_019
-CFG = dict(c=16, h=4, m=64, init_std=1.0, lrA=3e-3, lrB=1e-3, batchA=4, batchB=8, budget=24000, stepsC=4000, p_wide=0.4,
-           n_wide=96, check=250)
+CFG = dict(c=16, h=4, m=64, init_std=1.0, lrA=3e-3, lrB=1e-3, batchA=4, batchB=8, budget=24000, stepsC=6000, p_wide=0.4,
+           n_wide=144, period=2000, check=250)
 SIZES = {1: (8, 16), 2: (12, 20), 3: (30, 34)}  # training sizes in A and B, as in round 1
 
 
@@ -69,7 +69,9 @@ def main():
     for x in ("L", "k", "seed"):
         ap.add_argument("--" + x, type=int, required=True)
     ap.add_argument("--out", default="noncandidates_r2")
+    ap.add_argument("--override", default="{}")
     a = ap.parse_args()
+    CFG.update(json.loads(a.override))
     (lo, hi), cfg = SIZES[a.L], CFG
     name = f"{a.keys}A_L{a.L}_k{a.k}_seed{a.seed}"
     net_cfg = dict(c=cfg["c"], h=cfg["h"], m=cfg["m"], L=a.L, pos_keys=a.keys == "pos", init_std=cfg["init_std"])
@@ -82,7 +84,9 @@ def main():
     while tC is None or t < tC + cfg["stepsC"]:
         if tC is None and t >= cfg["budget"]:
             phase, tC, since = "C", t, t
-        lr = {"A": cfg["lrA"], "B": cfg["lrB"]}.get(phase) or cfg["lrB"] * max(0.02, 1 - (t - tC) / cfg["stepsC"])
+        lr = (cfg["lrA"] if phase == "A" else
+              cfg["lrA"] * (0.55 + 0.45 * math.cos(2 * math.pi * (t - since) / cfg["period"] + math.pi)) if phase == "B" else
+              cfg["lrB"] * max(0.02, 1 - (t - tC) / cfg["stepsC"]))
         g = opt.param_groups[0]
         g["lr"], g["eps"] = lr * min(1.0, (t + 1) / 200), 1e-8 if phase == "A" else 1e-6
         s = batch(phase, lo, hi, gen)
@@ -100,7 +104,7 @@ def main():
             cyc_ok, all_ok = (cyc_ok + 1 if v[0] == 1 else 0), (all_ok + 1 if min(v) == 1 else 0)
             lost = lost + 1 if v[0] < 0.9 else 0
             if phase == "A" and cyc_ok >= 2:
-                phase, all_ok = "B", 0
+                phase, all_ok, since = "B", 0, t
             elif phase == "B" and all_ok >= 4:
                 phase, tC = "C", t
             elif phase == "B" and lost >= 4:
