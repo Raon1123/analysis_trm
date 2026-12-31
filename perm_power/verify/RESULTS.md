@@ -19,3 +19,7 @@ sizes, 5 only at a million items, and 6 proved still right on the tested cases. 
 Ten items use only 4 of the 20 name bits, so the ten-item check alone cannot see faults in the other bits.
 
 Limits: large powers are sampled in the ten-item check, and the file mode proves only the cases it is given. The Lean theorem covers the rest.
+
+**Network `weights/seed201/net.txt`** (fixed recipe, 4,707 weights). Sample only: 3,363 random cases (3,300 of ten items, 60 of 100, 3 of 10,000), 69,000 items,
+0 wrong and 0 undecided. The run over all permutations of ten items was stopped: the checker's shortcut does not close on this network, and plain
+mode would need about 60 hours. It had covered 0.7% when it was stopped. Not scored on the sealed data. The Lean theorem covers all of these cases.
