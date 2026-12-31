@@ -27,6 +27,13 @@ _S = dict(steps=6000, batch=8, lr=2e-3, beta2=0.999, eps=1e-5, n_wide=48, p_wide
 CONFIGS["s1_L3"] = {**CONFIGS["L3"], **_S}
 CONFIGS["s2_L3"] = {**CONFIGS["L3"], **_S, "c": 24, "h": 8, "m": 128}
 
+# Third search. Errors of s2_L3 sit on cycles of length 10-19 and on n = 128, so: fewer n-cycles, larger n up to 96.
+_S3 = dict(steps=6000, batch=8, lr=3e-3, beta2=0.999, eps=1e-6, c=32, h=8, m=128, cyc_frac=0.25,
+           n_wide=96, p_wide=0.15, wide_from=0.4, wide_log=True, candidate=False)
+_AUX = dict(aux_weight=0.3, aux_until=0.4, aux_skip_last=1)  # layers before the last must have their window readable
+CONFIGS["s3_L3"] = {**CONFIGS["L3"], **_S3}
+CONFIGS["s4_L3"] = {**CONFIGS["L3"], **_S3, **_AUX}
+
 _B = dict(arm="repoB", n=24, hidden=128, heads=8, expansion=2.0, batch=128, lr=1e-3, wd=0.0, steps=10000, decay_from=0.5,
           log_every=250, candidate=False)
 CONFIGS_B = {"Bexplore1": {**_B, "L": 1}, "Bexplore2": {**_B, "L": 2}}

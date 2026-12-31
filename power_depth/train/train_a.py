@@ -16,10 +16,20 @@ VAL_SEED_OFFSET = 10_000_019  # validation stream never overlaps the training ge
 
 def batch(cfg, gen, t=0):
     lo, hi, b = cfg["n_lo"], cfg["n_hi"], cfg["batch"]
-    if cfg.get("n_wide") and t >= cfg.get("wide_from", 0.0) * cfg["steps"] and torch.rand((), generator=gen) < cfg["p_wide"]:  # some batches of larger permutations
+    if cfg.get("n_wide") and t >= cfg.get("wide_from", 0.0) * cfg["steps"] and torch.rand((), generator=gen) < cfg["p_wide"]:
+        if cfg.get("wide_log"):  # larger n, log-uniform, batch shrunk so that a step costs about the same
+            n = int(round(hi * (cfg["n_wide"] / hi) ** torch.rand((), generator=gen).item()))
+            b = max(1, round(b * (hi / n) ** 3))
+            return random_cycles(1, n, gen) if b == 1 and torch.rand((), generator=gen) < 0.5 else mixed(b, n, cfg, gen)
         lo, hi, b = hi, cfg["n_wide"], max(2, b // 4)
     n = int(torch.randint(lo, hi + 1, (1,), generator=gen))
-    return torch.cat([random_cycles(b - b // 2, n, gen), random_perms(b // 2, n, gen)])
+    return mixed(b, n, cfg, gen)
+
+
+def mixed(b, n, cfg, gen):
+    """Single n-cycles first, then uniform permutations; share of n-cycles 1/2 unless cyc_frac is set."""
+    cyc = b - b // 2 if "cyc_frac" not in cfg else int(b * cfg["cyc_frac"])
+    return torch.cat([random_cycles(cyc, n, gen), random_perms(b - cyc, n, gen)])
 
 
 def evaluate(net, k, ns, gen, count, score_scale=1.0):
@@ -51,7 +61,7 @@ def main():
     # auxiliary readouts: one linear readout per (layer, offset), used only in the loss, thrown away afterwards
     aux, aux_params = [], []
     if cfg["aux_weight"] > 0:
-        for l in range(a.L):
+        for l in range(a.L - cfg.get("aux_skip_last", 0)):
             hi = min((3 ** (l + 1) + 1) // 2, a.k)
             offs = list(range(-((3 ** (l + 1) - 1) // 2), hi + 1))
             w = torch.nn.Parameter(torch.randn(cfg["c"], len(offs), generator=init_gen) * cfg["c"] ** -0.5)
@@ -88,7 +98,7 @@ def main():
     val = evaluate(net, a.k, cfg["eval_ns"], val_gen, 64)
     rec = dict(run=name, config_name=a.config, k=a.k, seed=a.seed, config=cfg, wall_s=round(time.time() - t0, 1),
                val_token_and_perm_acc=val, curve=curve, torch=torch.__version__, argv=sys.argv[1:])
-    d = f"{HERE}/candidates/{name}" if cfg["candidate"] else f"{HERE}/noncandidates/{name}__{a.config}"
+    d = f"{HERE}/{cfg.get('cand_dir', 'candidates')}/{name}" if cfg["candidate"] else f"{HERE}/noncandidates/{name}__{a.config}"
     os.makedirs(d, exist_ok=True)
     torch.save(net.state_dict(), f"{d}/state.pt")
     json.dump(dict(arm="A", net={x: cfg[x] for x in NET_KEYS}, k=a.k, seed=a.seed, train=cfg), open(f"{d}/config.json", "w"), indent=1)
