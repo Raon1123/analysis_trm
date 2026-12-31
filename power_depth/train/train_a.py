@@ -82,11 +82,13 @@ def main():
     if stage2:
         start = lambda: converged_at if converged_at is not None else steps
         sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda t: min(1.0, (t + 1) / 200) * (
-            1.0 if t < start() else max(0.02, 1 - (t - start()) / stage2)))
+            1.0 if t < start() else cfg.get("lr2", 1.0) * max(0.02, 1 - (t - start()) / stage2)))
     t0, curve, name = time.time(), [], f"{cfg['arm']}_L{a.L}_k{a.k}_seed{a.seed}"
     for t in range(total):
         if stage2 and t >= start() + stage2:
             break
+        if stage2 and t >= start():  # after convergence the second moments are tiny; a floor stops one error from a huge step
+            opt.param_groups[0]["eps"] = cfg.get("eps2", 1e-8)
         aux_w = cfg["aux_weight"] * max(0.0, 1 - t / (cfg["aux_until"] * steps)) if aux else 0.0
         s = batch(cfg, data_gen, t, t >= start() if stage2 else None)
         n = s.shape[1]
@@ -109,7 +111,7 @@ def main():
             curve.append([t, round(main_loss.item(), 4), v[f"cycle_n{cfg['n_hi']}"][0], v[f"random_n{cfg['n_hi']}"][0]])
             print(name, *curve[-1], f"{time.time() - t0:.0f}s", flush=True)
             good = good + 1 if min(curve[-1][2:]) == 1.0 else 0
-            if stage2 and converged_at is None and t < steps and good >= 2:
+            if stage2 and converged_at is None and t < steps and good >= cfg.get("good", 2):
                 converged_at = t
                 print(name, "converged at", t, flush=True)
                 if cfg.get("stage1_only"):

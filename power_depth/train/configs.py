@@ -41,6 +41,13 @@ CONFIGS["h1_L3"] = {**CONFIGS["L3"], **_H}
 CONFIGS["h2_L3"] = {**CONFIGS["L3"], **_H, "c": 24, "h": 8, "m": 128}
 CONFIGS["h3_L3"] = {**CONFIGS["L3"], **_H, "aux_weight": 0.3, "aux_until": 0.5, "aux_skip_last": 1, "aux_ends": True}
 
+# Result: h1 3 of 3 and h2 3 of 3 converge (4500-9500 steps), h3 0 of 3. Round 2 recipe = round 1 network, final answer
+# only, two stages. "good" = that many validations in a row (every log_every steps) with every answer right.
+_R2 = dict(steps=16000, steps2=3000, log_every=250, good=4, lr2=0.3, eps2=1e-5, n_wide=96, p_wide=0.3, wide_log=True,
+           candidate=False)
+for _name in ("L1", "L2", "L3", "posL1", "posL2", "posL3"):
+    CONFIGS["t_" + _name] = {**CONFIGS[_name], **_R2}
+
 _B = dict(arm="repoB", n=24, hidden=128, heads=8, expansion=2.0, batch=128, lr=1e-3, wd=0.0, steps=10000, decay_from=0.5,
           log_every=250, candidate=False)
 CONFIGS_B = {"Bexplore1": {**_B, "L": 1}, "Bexplore2": {**_B, "L": 2}}
