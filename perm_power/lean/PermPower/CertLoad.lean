@@ -81,7 +81,8 @@ def witness (nm : Name) : Rd (Array (Name × Expr × Expr)) := do
     let hd := listE (.const ``Hd []) (← many hdE)
     let F ← tabE
     let P ← tabE
-    let act := listE (listT natT) (← many do return listE natT ((← many nat).map natE))
+    let act := listE (prodT natT (listT natT)) (← many do
+      return pairE natT (listT natT) (natE (← nat)) (listE natT ((← many nat).map natE)))
     return #[(s ++ `dst, tabT, dst), (s ++ `F, tabT, F), (s ++ `P, tabT, P),
       (s, stepT, mkApp5 (.const ``Step.mk []) (.const (s ++ `dst) []) hd (.const (s ++ `F) [])
         (.const (s ++ `P) []) act)]

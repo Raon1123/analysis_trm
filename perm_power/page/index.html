@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Permutation powers, proved</title>
+<meta name="claude:search" content="Research results page for a small looping transformer that raises a permutation to a power, with a Lean 4 proof about its exact trained weights. A person picks a permutation and a power, runs the real published weights in the browser and watches the answer form loop by loop as chords on a ring. Also shows what is proved, how it was trained, open limits and what is needed from the project owner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--rose:#ff8fa3;--dusk:#8f7aa8;--soft:#c9bcd6;--deep:#28192f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:20px}
+p{max-width:68ch;margin:0 0 14px}a{color:var(--rose)}
+.w{max-width:1240px;margin:auto;padding:0 20px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:center;padding-block:36px}
+#ring{width:100%;aspect-ratio:1;display:block;max-height:86vh}
+.lead{color:var(--soft);font-size:17px;margin-top:16px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0 14px}
+label{font-size:14px;color:var(--soft);display:block}
+input,select,button{font:16px Inter,system-ui,sans-serif;width:100%;min-height:44px;border-radius:6px;border:1px solid var(--dusk);background:var(--deep);color:var(--ink);padding:8px 12px;margin-top:4px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--rose)}
+button{background:var(--rose);color:#1a0f1f;border:0;font-weight:600;cursor:pointer}button.q{background:none;color:var(--ink);border:1px solid var(--dusk);font-weight:400}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.full{grid-column:1/-1}
+#say{font-size:20px;line-height:1.35;min-height:4em}#say b{color:var(--rose);font-weight:600}
+.band{background:var(--deep);padding-block:52px}.plain{padding-block:52px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px 32px;margin-bottom:26px}
+.nums b{display:block;font:300 44px/1.05 "Inter Tight",Inter,sans-serif;margin-bottom:6px}.nums span{color:var(--soft);font-size:15px}
+table{border-collapse:collapse;width:100%}th,td{text-align:start;padding:11px 14px 11px 0;border-top:1px solid #4a3656;vertical-align:top}th{font-weight:600;font-size:14px;color:var(--soft)}
+.done{color:var(--rose);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:30px 48px}
+li{margin-bottom:10px;max-width:66ch}ul,ol{padding-inline-start:20px;margin:0;columns:2 400px;column-gap:48px}li{break-inside:avoid}.prose{columns:2 400px;column-gap:48px}.prose p{break-inside:avoid}
+pre{overflow-x:auto;background:#120a16;padding:16px;border-radius:6px;font-size:14px;line-height:1.5}code{overflow-wrap:anywhere}
+h3{font-size:18px;margin:0 0 8px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid #4a3656}.stack td{border:0;padding:3px 0 3px 8.5em;display:flow-root}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--soft)}}
+</style></head><body>
+<main>
+<section class="w top">
+ <div>
+  <h1>A trained looping transformer that is proved right on every input it can read</h1>
+  <p class="lead">It raises a permutation to a power by running one small block again and again. This first version reads up to 64 items and powers below 256. The full-size one, a million items and powers below 2<sup>64</sup>, is still being trained.</p>
+  <form id="f">
+   <label>Items <input id="n" type="number" min="1" max="64" value="24" inputmode="numeric"></label>
+   <label>Power k <input id="k" type="text" value="37" inputmode="numeric" autocomplete="off"></label>
+   <label>Kind of permutation <select id="kind"><option value="random">Random</option><option value="cycle">One big cycle</option><option value="small">Short cycles</option><option value="own">Type my own</option></select></label>
+   <label>&nbsp;<button id="new" type="button">New permutation</button></label>
+   <label class="full" id="ownl">The permutation, as a list: item 0 goes to the first number, item 1 to the second
+    <input id="own" type="text" autocomplete="off"></label>
+  </form>
+  <label for="t">Loop <span id="tn">8</span> of <span id="tt">8</span></label>
+  <input id="t" type="range" min="0" max="8" value="8">
+  <p id="say" aria-live="polite"></p>
+ </div>
+ <svg id="ring" role="img" aria-label="Items on a ring; each chord joins an item to the network's current answer for it"></svg>
+</section>
+
+<section class="band"><div class="w">
+ <h2>What is proved today, and what is not yet</h2>
+ <div class="nums" id="nums"></div>
+ <table class="stack"><thead><tr><th>Check</th><th>First version</th><th>Full size</th></tr></thead><tbody id="tb"></tbody></table>
+</div></section>
+
+<section class="plain"><div class="w">
+ <h2>The theorem</h2>
+ <p>The statement is about real numbers and real softmax, with the weights read from the published file. Lean checks it using only its three standard axioms, with no gaps.</p>
+<pre>theorem trained_net_correct (n : ℕ) (hn : n ≤ 64) (σ : Equiv.Perm (Fin n))
+    (k : ℕ) (hk : k &lt; 256) : net.Correct σ k
+-- Correct: for every item i and every j ≠ σᵏ(i),  logit(i, j) &lt; logit(i, σᵏ(i))</pre>
+ <div class="cols">
+  <div><h3>Why it holds at sizes never trained on</h3><p>Item names are written in binary. Two names always differ in at least one bit, and each differing bit costs the wrong item a fixed amount of score. Adding up over all possible names gives a leak that barely grows with the number of items. The hidden layer then wipes out the leak, so every loop starts clean: if each state entry is within 0.1 of its ideal value before a loop, it is again after it.</p></div>
+  <div><h3>What the network learned to do</h3><p>One attention head looks up “where does my pointer point?”, which squares the permutation. The other does the same lookup for the answer. The hidden layer keeps or replaces the answer according to the current binary digit of k, then moves on to the next digit. These weights were not set by hand, though the step-by-step training signal did point this way.</p></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="w">
+ <h2>How it was trained, including the parts a reviewer will question</h2>
+ <ul>
+  <li><b>All weights start random and come from gradient descent</b> (Adam). Each training stage ends by rounding them to multiples of 1/64, which moves no weight by more than 1/128.</li>
+  <li><b>It is shown every step, not just the final answer.</b> After a loop, the state is compared with the correct pointer, the correct answer so far and the remaining digits of k. Training covers single loops on 4 to 16 items; the 8-loop behaviour is never trained in this version, only proved.</li>
+  <li><b>The last stage trains on the proof’s own error bound.</b> A differentiable worst-case bound joins the loss (interval bound propagation), along with a penalty that keeps weights few. Two of four starting heads are kept.</li>
+  <li><b>The input format is fixed by hand:</b> binary names, a pointer slot, an answer slot that starts at the item itself, and one slot per digit of k. The block has no layer norm, and its activation is hardtanh.</li>
+ </ul>
+</div></section>
+
+<section class="plain"><div class="w">
+ <h2>“First” needs narrower wording</h2>
+ <div class="prose"><p>The search the brief asked for was repeated on 31 December 2026. “First trained transformer proved right on every input” does not hold: a public Lean repository (teal-sea/lean-checked-network) already proves a trained softmax transformer right on all 12,769 inputs of addition mod 113, and a trained recurrent network right at every length. DNAR (<a href="https://arxiv.org/abs/2402.11628">arXiv 2402.11628</a>) argues all-size correctness for a trained attention model with built-in discrete steps.</p>
+ <p>What survived, as far as the search found: the first machine-checked proof that a gradient-trained, weight-tied softmax transformer, with its published rounded weights, is exactly right on every input at sizes far beyond training, on a domain too large to enumerate. The 64-item version already has more than 10<sup>89</sup> inputs.</p></div>
+</div></section>
+
+<section class="band"><div class="w">
+ <h2>What I need from you</h2>
+ <p>Nothing blocks the work. These would change or speed it up:</p>
+ <ol>
+  <li><b>Is step-by-step supervision acceptable for your claim?</b> I assumed yes, as in your earlier one-step result. If you want final-answer-only training, that is a harder follow-up. In early tests that got about two loops right before stalling.</li>
+  <li><b>Your separate Lean project on this task</b>, if you want the two joined or the definitions to match.</li>
+  <li><b>Lab notes, checkpoints and logs</b> for the ten-item runs, if you want a side-by-side comparison in the write-up.</li>
+  <li><b>A GPU machine</b>, optional. Everything so far ran on 4 CPU cores; a GPU would allow many seeds, and so an honest success rate.</li>
+ </ol>
+ <p style="margin-top:18px">Code, weights, proof and checker: <a href="https://github.com/Raon1123/analysis_trm/pull/17">draft pull request 17</a>, folder <code>perm_power/</code>. <span id="stamp"></span></p>
+</div></section>
+</main>
+<script src="net.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), NS = 'http://www.w3.org/2000/svg';
+const nums = [['1,228','non-zero weights in the proved network'],['64','items, against at most 16 in training'],['0.10','largest state error, in every loop, for every input'],['13 s','for Lean to check this network once the general proof is built']];
+const rows = [
+ ['Lean proof about the published weights','Accepted, no gaps','Proof is general; waiting for the trained weights'],
+ ['Independent interval checker','All permutations of 7 and 8 items, every distinct power: 0 wrong. All 3,628,800 of ten items: running','Not started'],
+ ['Sealed larger permutations','Does not apply above 64 items','Drawn and locked: sizes 100, 10,000 and 1,000,000. Scored once, by a separate agent'],
+ ['Where it breaks','Above 64 items two names would be the same','To be proved']];
+$('nums').innerHTML = nums.map(([a,b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+$('tb').innerHTML = rows.map(r => `<tr><td data-l="Check">${r[0]}</td><td data-l="First version">${r[1]}</td><td data-l="Full size">${r[2]}</td></tr>`).join('');
+$('stamp').textContent = 'Page updated 31 December 2026.';
+let N = null, sigma = [], hist = [], exact = [], job = 0;
+const shuffle = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function make() {
+  const n = Math.max(1, Math.min(2 ** N.B, Math.floor(+$('n').value) || 1)); $('n').value = n; const kind = $('kind').value;
+  if (kind === 'random' || kind === 'own') sigma = shuffle(n);
+  else { const q = shuffle(n), c = kind === 'cycle' ? n : 3; sigma = Array(n); q.forEach((a, i) => { const s = Math.floor(i / c) * c, e = Math.min(s + c, n); sigma[a] = q[i + 1 < e ? i + 1 : s]; }); }
+  $('own').value = sigma.join(' '); run();
+}
+function fail(t) { job++; hist = []; $('ring').replaceChildren(); $('say').textContent = t; }
+function run() {
+  if (!N) return;
+  const txt = $('own').value.trim(), s = txt.split(/[\s,;]+/).map(Number), n = s.length;
+  if (n > 2 ** N.B || s.some(v => !Number.isInteger(v) || v < 0 || v >= n) || new Set(s).size !== n) return fail(`That list is not a permutation. Use each number from 0 to ${n - 1} exactly once, at most ${2 ** N.B} of them.`);
+  let k; try { k = BigInt($('k').value.trim() || 'x'); } catch { return fail('The power must be a whole number.'); }
+  if (k < 0n || k >= 1n << BigInt(N.K)) return fail(`This version reads powers from 0 to ${(1n << BigInt(N.K)) - 1n}.`);
+  sigma = s; $('n').value = n; exact = exactPower(sigma, k); let x = embed(N, sigma, k); hist = [readout(N, x, n)]; hist[0].ans = sigma.map((_, i) => i);
+  for (let t = 0; t < N.T; t++) { x = loop(N, x, n); hist.push(readout(N, x, n)); }
+  hist.k = k; draw();
+}
+function draw() {
+  if (!hist.length) return; const t = +$('t').value, h = hist[t], n = sigma.length; $('tn').textContent = t;
+  const right = h.ans.filter((a, i) => a === exact[i]).length, part = hist.k & ((1n << BigInt(t)) - 1n), last = t === N.T;
+  $('say').replaceChildren(); const b = document.createElement('b');
+  if (last) { b.textContent = right === n ? `All ${n} answers right.` : `${n - right} of ${n} answers wrong.`; $('say').append(b, ` The network says item 0 goes to ${h.ans[0]} after ${hist.k} steps; walking the cycles gives ${exact[0]}. The closest call won by ${Math.min(...h.lead) === Infinity ? 'default' : Math.min(...h.lead).toFixed(1) + ' in logit'}.`); }
+  else { b.textContent = t ? `So far it has used the last ${t} binary digit${t > 1 ? 's' : ''} of ${hist.k}.` : 'Before the first loop, every item answers itself.'; $('say').append(b, t ? ` Each chord shows σ to the power ${part}. The next loop reads the next digit.` : ' Move the slider to run the loops.'); }
+  const R = 460, P = i => { const a = 2 * Math.PI * i / n - Math.PI / 2; return [500 + R * Math.cos(a), 500 + R * Math.sin(a)]; }, el = (q, o) => { const e = document.createElementNS(NS, q); for (const z in o) e.setAttribute(z, o[z]); return e; }, g = [];
+  h.ans.forEach((a, i) => { const [x1, y1] = P(i), [x2, y2] = P(a), bad = last && a !== exact[i]; if (a === i) g.push(el('circle', { cx: x1, cy: y1, r: 13, fill: 'none', stroke: '#8f7aa8', 'stroke-width': 2 })); else g.push(el('path', { d: `M${x1} ${y1}Q500 500 ${x2} ${y2}`, fill: 'none', stroke: bad ? '#fff' : i === 0 ? '#ff8fa3' : '#8f7aa8', 'stroke-width': i === 0 ? 5 : 2, 'stroke-opacity': i === 0 ? 1 : .75 })); });
+  for (let i = 0; i < n; i++) { const [x, y] = P(i); g.push(el('circle', { cx: x, cy: y, r: i === 0 ? 11 : 6, fill: i === 0 || i === h.ans[0] ? '#ff8fa3' : '#fff' })); if (n <= 40 || i === 0 || i === h.ans[0]) { const e = el('text', { x: 500 + (R + 26) * (x - 500) / R, y: 500 + (R + 26) * (y - 500) / R + 7, fill: '#c9bcd6', 'font-size': 20, 'text-anchor': 'middle' }); e.textContent = i; g.push(e); } }
+  $('ring').setAttribute('viewBox', '-20 -20 1040 1040'); $('ring').replaceChildren(...g);
+}
+$('f').addEventListener('submit', e => { e.preventDefault(); run(); });
+$('new').addEventListener('click', make); $('kind').addEventListener('change', () => $('kind').value === 'own' ? $('own').focus() : make());
+$('n').addEventListener('change', make); $('k').addEventListener('input', run); $('own').addEventListener('input', () => { $('kind').value = 'own'; run(); }); $('t').addEventListener('input', draw);
+const start = st => fetch('nets/small.txt').then(r => { if (!r.ok) throw 0; return r.text(); }).then(x => { N = parseNet(x); $('t').max = N.T; $('tt').textContent = N.T; $('n').max = 2 ** N.B;
+  if (st?.own) { $('own').value = st.own; $('k').value = st.k; $('kind').value = st.kind; $('t').value = st.t; run(); } else { $('t').value = N.T; make(); } }).catch(() => { $('say').textContent = 'The weight file did not load. Reload the page to try again.'; });
+const hot = window.claude?.hot; hot?.snapshot(() => ({ own: $('own').value, k: $('k').value, kind: $('kind').value, t: $('t').value }));
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script></body></html>

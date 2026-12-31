@@ -46,12 +46,13 @@ class Block(nn.Module):
         ans = own if start is None else codes(ids.gather(1, start), s.B)
         return torch.cat([own, ptr, ans, k, torch.zeros(b, n, s.D - 3 * s.B - s.K)], -1)
 
-    def step(s, x):
+    def step(s, x, soft=1., jit=0.):
+        """One loop. Training may multiply the attention scores by `soft` <= 1 and add `jit` before the MLP."""
         q = torch.einsum('hed,bnd->bhne', s.WQ, x)
         k = torch.einsum('hed,bnd->bhne', s.WK, x)
         v = torch.einsum('hed,bnd->bhne', s.WV, x)
-        a = (q @ k.transpose(-1, -2)).softmax(-1)
-        x = x + torch.einsum('hde,bhne->bnd', s.WO, a @ v)
+        a = (soft * (q @ k.transpose(-1, -2))).softmax(-1)
+        x = x + torch.einsum('hde,bhne->bnd', s.WO, a @ v) + jit
         return x + F.hardtanh(x @ s.Win.T + s.bin) @ s.Wout.T + s.bout
 
     def logits(s, x, ids):

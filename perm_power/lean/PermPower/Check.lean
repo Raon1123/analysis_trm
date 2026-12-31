@@ -16,8 +16,9 @@ values in `[-1, 1]`, plus a bound for the rest. A variable is a natural number `
 | 0   | index 0: the constant 1; index `j+1`: the power bit `K j`, bit `t+j` of `k` in loop `t` |
 | 1-3 | `X b`, `P b`, `R b`: bits of the names `i`, `pi i`, `rho i`                           |
 | 4-6 | `P2 b`, `C b`, `S b`: bits of `pi (pi i)`, `pi (rho i)`, `rho (rho i)`                |
-| 8   | noise of coordinate `index` before a loop                                           |
-| 9   | noise of coordinate `index` after attention                                         |
+| 8   | error of coordinate `index` before a loop                                           |
+| 9   | error of coordinate `index` that the heads add beyond the next line                 |
+| 10+h| tag 8 of the item read by head `h`                                                  |
 
 Here `pi = sigma^(2^t)` and `rho = sigma^(k mod 2^t)`. Bits of `k` past the top are 0.
 -/
@@ -27,7 +28,13 @@ namespace PermPower
 /-- Sparse integer linear form over the variables. -/
 abbrev SV := List (ℕ × ℤ)
 
-/-! ### Fast integer comparisons -/
+/-! ### Fast comparisons
+
+The inner loops are written with `List.rec` and `Bool.rec` directly: the kernel evaluates them about
+three times faster than pattern matching. -/
+
+/-- `if c then a else b`. -/
+local notation "sw(" c "; " a "; " b ")" => @Bool.rec (fun _ => _) b a c
 
 def ile (a b : ℤ) : Bool := match b - a with | .ofNat _ => true | .negSucc _ => false
 def isZero (a : ℤ) : Bool := match a with | .ofNat n => Nat.beq n 0 | .negSucc _ => false
@@ -36,30 +43,23 @@ def imax (a b : ℤ) : ℤ := bif ile a b then b else a
 
 /-! ### Sparse vectors, sorted by variable -/
 
-/-- Merge `(i, a) :: xs` with a list, given the function `k` that merges `xs`. -/
-def mergeGo {α : Type} (f : α → α → α) (i : ℕ) (a : α) (xs : List (ℕ × α))
-    (k : List (ℕ × α) → List (ℕ × α)) : List (ℕ × α) → List (ℕ × α)
-  | [] => (i, a) :: xs
-  | (j, b) :: ys =>
-    bif Nat.blt i j then (i, a) :: k ((j, b) :: ys)
-    else bif Nat.blt j i then (j, b) :: mergeGo f i a xs k ys
-    else (i, f a b) :: k ys
-
 /-- Merge two sorted association lists, combining equal keys with `f`. -/
-def merge {α : Type} (f : α → α → α) : List (ℕ × α) → List (ℕ × α) → List (ℕ × α)
-  | [] => fun ys => ys
-  | (i, a) :: xs => mergeGo f i a xs (merge f xs)
+noncomputable def merge {α : Type} (f : α → α → α) (l : List (ℕ × α)) :
+    List (ℕ × α) → List (ℕ × α) :=
+  @List.rec (ℕ × α) (fun _ => List (ℕ × α) → List (ℕ × α)) (fun ys => ys)
+    (fun p xs k ys => @List.rec (ℕ × α) (fun _ => List (ℕ × α)) (p :: xs)
+      (fun q ys' go =>
+        sw(Nat.ble (Nat.succ p.1) q.1; p :: k (q :: ys');
+          sw(Nat.ble (Nat.succ q.1) p.1; q :: go; (p.1, f p.2 q.2) :: k ys'))) ys) l
 
-def add : SV → SV → SV := merge Int.add
+noncomputable def add : SV → SV → SV := merge Int.add
 
-def smul (k : ℤ) : SV → SV
-  | [] => []
-  | (i, a) :: xs => (i, Int.mul k a) :: smul k xs
+noncomputable def smul (k : ℤ) (l : SV) : SV :=
+  @List.rec (ℕ × ℤ) (fun _ => SV) [] (fun p _ ih => (p.1, Int.mul k p.2) :: ih) l
 
 /-- Sum of absolute values: a bound for the form, since every variable is in `[-1, 1]`. -/
-def l1 : SV → ℕ
-  | [] => 0
-  | (_, a) :: xs => Nat.add a.natAbs (l1 xs)
+noncomputable def l1 (l : SV) : ℕ :=
+  @List.rec (ℕ × ℤ) (fun _ => ℕ) 0 (fun p _ ih => Nat.add p.2.natAbs ih) l
 
 /-! ### Trees, for fast lookup -/
 
@@ -74,9 +74,8 @@ def Tr.get {α : Type} (d : α) : Tr α → ℕ → α
     else bif Nat.beq (i % 2) 1 then l.get d (i / 2) else r.get d (i / 2 - 1)
 
 /-- `sum v * rows c` over the entries `(c, v)` of `row`. -/
-def lin (rows : ℕ → SV) : Row → SV
-  | [] => []
-  | (c, v) :: r => add (smul v (rows c)) (lin rows r)
+noncomputable def lin (rows : ℕ → SV) (row : Row) : SV :=
+  @List.rec (ℕ × ℤ) (fun _ => SV) [] (fun p _ ih => add (smul p.2 (rows p.1)) ih) row
 
 /-! ### Witness -/
 
@@ -96,14 +95,14 @@ structure Hd where
   dk : ℕ
 
 /-- Certificate for one loop that ends in state `dst`. `F`: coordinates after attention;
-`P`: inputs of the hidden units (before the clamp); `act c`: the literals whose signs are
-enumerated for output coordinate `c`. -/
+`P`: inputs of the hidden units (before the clamp); `act c`: for output coordinate `c`, how
+much a unit may move and still be treated as noise, and the literals whose signs are enumerated. -/
 structure Step where
   dst : Tab
   hd : List Hd
   F : Tab
   P : Tab
-  act : List (List ℕ)
+  act : List (ℕ × List ℕ)
 
 /-- Coordinates are scaled by `S`. `st0` covers the input, `steps` are the first loops, and `loop`
 (whose `dst` is ignored) sends the last state to itself, for all remaining loops. -/
@@ -122,7 +121,7 @@ def walk {α : Type} (f : ℕ → α → Bool) : ℕ → List α → Bool
   | i, x :: xs => f i x && walk f (Nat.succ i) xs
 
 /-- Form `c` of a table with its noise as a variable of tag `t`. -/
-def full (t : ℕ) (T : Tab) (c : ℕ) : SV :=
+noncomputable def full (t : ℕ) (T : Tab) (c : ℕ) : SV :=
   let f := T.at c
   bif Nat.beq f.2 0 then f.1 else add f.1 [(16 * c + t, (f.2 : ℤ))]
 
@@ -131,25 +130,23 @@ def full (t : ℕ) (T : Tab) (c : ℕ) : SV :=
 /-- Is the variable the same for all items? -/
 def shared (v : ℕ) : Bool := Nat.beq (v % 16) 0
 
-def dropShared : SV → SV
-  | [] => []
-  | (v, a) :: r => bif shared v then dropShared r else (v, a) :: dropShared r
+noncomputable def dropShared (l : SV) : SV :=
+  @List.rec (ℕ × ℤ) (fun _ => SV) [] (fun p _ ih => sw(shared p.1; ih; p :: ih)) l
 
 /-- The score as a bilinear form: for every key variable the linear form of the query item. -/
-def scoreForm (s : Tab) : List Row → List Row → List (ℕ × SV)
+noncomputable def scoreForm (s : Tab) : List Row → List Row → List (ℕ × SV)
   | q :: qs, k :: ks =>
     let qe := lin (full 8 s) q
     merge add ((dropShared (lin (full 8 s) k)).map fun p => (p.1, smul p.2 qe)) (scoreForm s qs ks)
   | _, _ => []
 
 /-- Coefficient of variable `v`. -/
-def coef (v : ℕ) : SV → ℤ
-  | [] => 0
-  | (i, a) :: r => bif Nat.beq i v then Int.add a (coef v r) else coef v r
+noncomputable def coef (v : ℕ) (l : SV) : ℤ :=
+  @List.rec (ℕ × ℤ) (fun _ => ℤ) 0 (fun p _ ih => sw(Nat.beq p.1 v; Int.add p.2 ih; ih)) l
 
 /-- Walk the score form: name bits `b, b+1, ...` must appear in order, each with margin `g`
 in the direction of the target's name (tag `t`); everything else is noise, at most `n` in total. -/
-def scoreGo (B t g : ℕ) : List (ℕ × SV) → ℕ → ℕ → Bool
+noncomputable def scoreGo (B t g : ℕ) : List (ℕ × SV) → ℕ → ℕ → Bool
   | [], b, _ => Nat.beq b B
   | (v, q) :: r, b, n =>
     bif Nat.beq v (16 * b + 1) then
@@ -158,7 +155,7 @@ def scoreGo (B t g : ℕ) : List (ℕ × SV) → ℕ → ℕ → Bool
     else Nat.ble (l1 q) n && scoreGo B t g r b (Nat.sub n (l1 q))
 
 /-- Head `h` attends to its target up to a weight of `dl / 2^dk`. -/
-def headOK (N : Net) (S : ℕ) (s : Tab) (h : ℕ) (d : Hd) : Bool :=
+noncomputable def headOK (N : Net) (S : ℕ) (s : Tab) (h : ℕ) (d : Hd) : Bool :=
   Nat.beq d.role 0 ||
   ((Nat.beq d.role 1 || Nat.beq d.role 2) &&
     scoreGo N.B (d.role + 1) d.g (scoreForm s (N.WQ.getD h []) (N.WK.getD h [])) 0 d.n0 &&
@@ -166,26 +163,24 @@ def headOK (N : Net) (S : ℕ) (s : Tab) (h : ℕ) (d : Hd) : Bool :=
 
 /-! ### Attention output -/
 
-/-- Rename the variables of the item read by a head to those of the reading item. -/
-def ren (role v : ℕ) : ℕ :=
-  bif Nat.beq role 1 then (bif Nat.beq (v % 16) 1 then v + 1 else v + 2)
+/-- Rename the variables of the item read by head `h` to those of the reading item. -/
+def ren (h role v : ℕ) : ℕ :=
+  bif Nat.beq (v % 16) 8 then v + (2 + h)
+  else bif Nat.beq role 1 then (bif Nat.beq (v % 16) 1 then v + 1 else v + 2)
   else (bif Nat.beq (v % 16) 1 then v + 2 else v + 3)
 
-/-- The part of a value that is a literal for the reading item ... -/
-def readMain (role : ℕ) : SV → SV
-  | [] => []
-  | (v, a) :: r =>
-    bif shared v then (v, a) :: readMain role r
-    else bif Nat.ble (v % 16) 3 && Nat.ble 1 role then (ren role v, a) :: readMain role r
-    else readMain role r
+/-- Does the variable have a name for the reading item? -/
+def known (role v : ℕ) : Bool := (Nat.ble (v % 16) 3 || Nat.beq (v % 16) 8) && Nat.ble 1 role
+
+/-- The part of a value read by head `h` that has a name for the reading item ... -/
+noncomputable def readMain (h role : ℕ) (l : SV) : SV :=
+  @List.rec (ℕ × ℤ) (fun _ => SV) []
+    (fun p _ ih => sw(shared p.1; p :: ih; sw(known role p.1; (ren h role p.1, p.2) :: ih; ih))) l
 
 /-- ... and a bound for the rest. -/
-def readNoise (role : ℕ) : SV → ℕ
-  | [] => 0
-  | (v, a) :: r =>
-    bif shared v then readNoise role r
-    else bif Nat.ble (v % 16) 3 && Nat.ble 1 role then readNoise role r
-    else Nat.add a.natAbs (readNoise role r)
+noncomputable def readNoise (role : ℕ) (l : SV) : ℕ :=
+  @List.rec (ℕ × ℤ) (fun _ => ℕ) 0
+    (fun p _ ih => sw(shared p.1; ih; sw(known role p.1; ih; Nat.add p.2.natAbs ih))) l
 
 /-- `a / b`, rounded up. -/
 def cdiv (a b : ℕ) : ℕ := (a + (b - 1)) / b
@@ -195,34 +190,34 @@ def nth : List SV → ℕ → SV
   | [], _ => []
   | x :: xs, i => bif Nat.beq i 0 then x else nth xs (Nat.pred i)
 
-/-- Add up what the heads write into one coordinate: linear terms into `t`, noise into `n`.
+/-- Add up what heads `h, h+1, ...` write into one coordinate: linear terms into `t`, noise into `n`.
 `Vs` holds per head the value forms, the third list what is left of the rows of `WO`. -/
-def headsGo (k : SV → ℕ → Bool) : List Hd → List (List SV) → List (List Row) → SV → ℕ → Bool
-  | d :: ds, V :: Vs, W :: Ws, t, n =>
+noncomputable def headsGo (k : SV → ℕ → Bool) :
+    ℕ → List Hd → List (List SV) → List (List Row) → SV → ℕ → Bool
+  | h, d :: ds, V :: Vs, W :: Ws, t, n =>
     let o := lin (nth V) (W.headD [])
-    headsGo k ds Vs Ws (add (readMain d.role o) t)
+    headsGo k (Nat.succ h) ds Vs Ws (add (readMain h d.role o) t)
       (Nat.add n (Nat.add (readNoise d.role o)
         (bif Nat.beq d.role 0 then 0 else cdiv (2 * d.dl * l1 (dropShared o)) (2 ^ d.dk))))
-  | _, _, _, t, n => k t n
+  | _, _, _, _, t, n => k t n
 
-def neg : SV → SV := smul (-1)
+noncomputable def neg : SV → SV := smul (-1)
 
 /-- Coordinates `c, c+1, ...` after attention are as `F` says. -/
-def attnGo (den2 : ℕ) (s F : Tab) (hd : List Hd) (Vs : List (List SV)) :
+noncomputable def attnGo (den2 : ℕ) (s F : Tab) (hd : List Hd) (Vs : List (List SV)) :
     ℕ → ℕ → List (List Row) → Bool
   | 0, _, _ => true
   | m + 1, c, Ws =>
-    let o := s.at c
     let f := F.at c
-    headsGo (fun t n => Nat.ble (Nat.add n (l1 t)) f.2) hd Vs Ws
-      (add (smul den2 o.1) (neg f.1)) (den2 * o.2) &&
-    f.1.all (fun p => Nat.ble (p.1 % 16) 6) &&
+    headsGo (fun t n => Nat.ble (Nat.add n (l1 t)) f.2) 0 hd Vs Ws
+      (add (smul den2 (full 8 s c)) (neg f.1)) 0 &&
+    f.1.all (fun p => !(Nat.beq (p.1 % 16) 9)) &&
     attnGo den2 s F hd Vs m (Nat.succ c) (Ws.map List.tail)
 
 /-! ### Hidden units -/
 
 /-- The inputs of hidden units `m, m+1, ...` are as `P` says. `one` is 1 at the scale of `F`. -/
-def hidGo (one : ℤ) (F P : Tab) : ℕ → List Row → List ℤ → Bool
+noncomputable def hidGo (one : ℤ) (F P : Tab) : ℕ → List Row → List ℤ → Bool
   | m, w :: ws, bs =>
     let p := P.at m
     Nat.ble (l1 (add (neg p.1) (add [(0, Int.mul one (bs.headD 0))] (lin (full 9 F) w)))) p.2 &&
@@ -232,29 +227,19 @@ def hidGo (one : ℤ) (F P : Tab) : ℕ → List Row → List ℤ → Bool
 /-! ### Outputs of the MLP -/
 
 /-- Entries of a form whose variable is resolved: `(q, a)` stands for `a * s_q`, with `s` the list
-of enumerated signs, `s_0 = 1`. Both lists are sorted by variable. -/
-def dirsGo (v : ℕ) (a : ℤ) (k : List (ℕ × ℕ) → List (ℕ × ℤ)) : List (ℕ × ℕ) → List (ℕ × ℤ)
-  | [] => []
-  | (u, q) :: us =>
-    bif Nat.blt u v then dirsGo v a k us
-    else bif Nat.beq u v then (q, a) :: k us
-    else k ((u, q) :: us)
-
-def dirsOf : SV → List (ℕ × ℕ) → List (ℕ × ℤ)
-  | [] => fun _ => []
-  | (v, a) :: xs => dirsGo v a (dirsOf xs)
+of enumerated signs, `s_0 = 1`. Both lists are sorted by variable; `us` lists `(variable, q)`. -/
+noncomputable def dirsOf (l : SV) : List (ℕ × ℕ) → List (ℕ × ℤ) :=
+  @List.rec (ℕ × ℤ) (fun _ => List (ℕ × ℕ) → List (ℕ × ℤ)) (fun _ => [])
+    (fun p _ k us => @List.rec (ℕ × ℕ) (fun _ => List (ℕ × ℤ)) []
+      (fun u us' go =>
+        sw(Nat.ble (Nat.succ u.1) p.1; go; sw(Nat.beq u.1 p.1; (u.2, p.2) :: k us'; k (u :: us')))) us) l
 
 /-- The other entries. -/
-def restGo (v : ℕ) (a : ℤ) (xs : SV) (k : List (ℕ × ℕ) → SV) : List (ℕ × ℕ) → SV
-  | [] => (v, a) :: xs
-  | (u, q) :: us =>
-    bif Nat.blt u v then restGo v a xs k us
-    else bif Nat.beq u v then k us
-    else (v, a) :: k ((u, q) :: us)
-
-def restOf : SV → List (ℕ × ℕ) → SV
-  | [] => fun _ => []
-  | (v, a) :: xs => restGo v a xs (restOf xs)
+noncomputable def restOf (l : SV) : List (ℕ × ℕ) → SV :=
+  @List.rec (ℕ × ℤ) (fun _ => List (ℕ × ℕ) → SV) (fun _ => [])
+    (fun p xs k us => @List.rec (ℕ × ℕ) (fun _ => SV) (p :: xs)
+      (fun u us' go =>
+        sw(Nat.ble (Nat.succ u.1) p.1; go; sw(Nat.beq u.1 p.1; k us'; p :: k (u :: us')))) us) l
 
 /-- One term `w * clamp (dirs + rest ± h)` of an output coordinate; `hw` bounds `rest ± h`. -/
 structure Un where
@@ -264,15 +249,14 @@ structure Un where
   h : ℕ
   hw : ℕ
 
-def mkUn (asg : List (ℕ × ℕ)) (w : ℤ) (p : Fm) : Un :=
+noncomputable def mkUn (asg : List (ℕ × ℕ)) (w : ℤ) (p : Fm) : Un :=
   let r := restOf p.1 asg
   ⟨w, dirsOf p.1 asg, r, p.2, Nat.add p.2 (l1 r)⟩
 
 def sel (s : List ℤ) (q : ℕ) : ℤ := s.getD q 0
 
-def base (s : List ℤ) : List (ℕ × ℤ) → ℤ
-  | [] => 0
-  | (q, a) :: r => Int.add (Int.mul a (sel s q)) (base s r)
+noncomputable def base (s : List ℤ) (l : List (ℕ × ℤ)) : ℤ :=
+  @List.rec (ℕ × ℤ) (fun _ => ℤ) 0 (fun p _ ih => Int.add (Int.mul p.2 (sel s p.1)) ih) l
 
 /-- Linear bounds of the clamp on `[b - hw, b + hw]`, with 1 represented by `U`:
 `Lam * clamp x` lies between `lam * x + mn` and `lam * x + mx`. -/
@@ -292,8 +276,9 @@ def unitVal {β : Type} (U b hw : ℤ) (k : ℤ → ℤ → ℤ → β) : β :=
     k lam (bif ile lo (-U) then imin (-top) fhi else imin flo fhi)
       (bif ile U hi then imax top flo else imax flo fhi)
 
-/-- Add up the terms of an output for one choice of signs. -/
-def patGo (U : ℤ) (s : List ℤ) (k : ℤ → ℤ → SV → ℕ → Bool) :
+/-- Add up the units that depend on the signs `s`. The sum so far lies in `[lo, hi]` plus the
+linear form `acc`, up to `err`. -/
+noncomputable def patGo (U : ℤ) (s : List ℤ) (k : ℤ → ℤ → SV → ℕ → Bool) :
     List Un → ℤ → ℤ → SV → ℕ → Bool
   | [], lo, hi, acc, err => k lo hi acc err
   | u :: us, lo, hi, acc, err =>
@@ -301,12 +286,44 @@ def patGo (U : ℤ) (s : List ℤ) (k : ℤ → ℤ → SV → ℕ → Bool) :
     unitVal U b u.hw fun lam mn mx =>
       let x := Int.mul u.w mn
       let y := Int.mul u.w mx
-      bif isZero lam then patGo U s k us (Int.add lo x) (Int.add hi x) acc err
+      bif isZero lam then
+        patGo U s k us (Int.add lo (imin x y)) (Int.add hi (imax x y)) acc err
       else
         let wl := Int.mul u.w lam
         let z := Int.mul wl b
         patGo U s k us (Int.add lo (Int.add z (imin x y))) (Int.add hi (Int.add z (imax x y)))
           (add (smul wl u.rest) acc) (Nat.add err (Nat.mul wl.natAbs u.h))
+
+def headIs0 : SV → ℤ
+  | [] => 0
+  | p :: _ => bif Nat.beq p.1 0 then p.2 else 0
+
+def tail0 : SV → SV
+  | [] => []
+  | p :: r => bif Nat.beq p.1 0 then r else p :: r
+
+/-- Split the units of a row: those whose value moves by at most `tau` only add to `[lo, hi]`;
+those that stay in the linear part of the clamp add to `acc`; the others depend on the signs. -/
+noncomputable def prep (U : ℤ) (tau : ℕ) (asg : List (ℕ × ℕ)) (P : Tab)
+    (k : List Un → ℤ → ℤ → SV → ℕ → Bool) :
+    Row → List Un → ℤ → ℤ → SV → ℕ → Bool
+  | [], us, lo, hi, acc, err => k us lo hi acc err
+  | (m, v) :: r, us, lo, hi, acc, err =>
+    let p := P.at m
+    let b := headIs0 p.1
+    let hw := Nat.add p.2 (l1 (tail0 p.1))
+    let l := b - hw
+    let h := b + hw
+    let cl := imax (imin l U) (-U)
+    let ch := imax (imin h U) (-U)
+    bif ile (Nat.mul v.natAbs (ch - cl).toNat : ℕ) tau then
+      let x := Int.mul v (Int.mul Lam cl)
+      let y := Int.mul v (Int.mul Lam ch)
+      prep U tau asg P k r us (Int.add lo (imin x y)) (Int.add hi (imax x y)) acc err
+    else bif ile (-U) l && ile h U then
+      let wl := Int.mul v Lam
+      prep U tau asg P k r us lo hi (add (smul wl p.1) acc) (Nat.add err (Nat.mul wl.natAbs p.2))
+    else prep U tau asg P k r (mkUn asg v p :: us) lo hi acc err
 
 /-- `f s` for every list `s` of `n` signs. -/
 def allSigns : ℕ → (List ℤ → Bool) → Bool
@@ -350,54 +367,65 @@ def actAsg : List ℕ → ℕ → List (ℕ × ℕ)
   | [], _ => []
   | v :: vs, i => (v, i) :: actAsg vs (Nat.succ i)
 
-/-- Output coordinate `c` lands in `dst`, for every choice of signs of the literals `act`. `one` is 1
-at the scale of `P`, `sc` turns the scale of `dst` into that of the sums, `w1` that of `F`. -/
-def coordOK (K : ℕ) (one sc w1 : ℕ) (F P dst : Tab) (c : ℕ) (w : Row) (b : ℤ) (act : List ℕ) : Bool :=
-  match tgtTerms K act (dst.at c).1 with
+/-- Bound for `rest + acc`, given the one for `rest`. -/
+noncomputable def restErr (e0 : ℕ) (rest : SV) : SV → ℕ
+  | [] => e0
+  | p :: acc => l1 (add rest (p :: acc))
+
+/-- Output coordinate `c` lands in `dst`, for every choice of signs of the literals `act`. `one` is
+1 at the scale of `P`, `sc` turns the scale of `dst` into that of the sums, `w1` that of `F`. -/
+noncomputable def coordOK (K : ℕ) (one sc w1 : ℕ) (F P dst : Tab) (c : ℕ) (w : Row) (b : ℤ)
+    (act : ℕ × List ℕ) : Bool :=
+  match tgtTerms K act.2 (dst.at c).1 with
   | none => false
   | some ts =>
-    let asg := (0, 0) :: actAsg act 1
-    let self := mkUn asg w1 (full 9 F c, 0)
-    let uns := w.map fun p => mkUn asg p.2 (P.at p.1)
+    act.2.all (fun v => Nat.ble (v % 16) 6) &&
+    let asg := (0, 0) :: actAsg act.2 1
     let r : ℤ := (Nat.mul sc (dst.at c).2 : ℕ)
     let b := Int.mul b (Nat.mul one Lam : ℕ)
-    allSigns act.length fun s' =>
-      let s := 1 :: s'
-      let t0 := Int.add (Int.mul self.w (base s self.dirs)) b
-      let t := Int.mul sc (tgtVal s ts)
-      patGo one s (fun lo hi acc err =>
-          let e : ℤ := (Nat.add err (l1 acc) : ℕ)
-          ile (t - r) (lo - e) && ile (hi + e) (t + r))
-        uns t0 t0 (smul self.w self.rest) 0
+    prep one act.1 asg P (fun us lo hi acc err =>
+      let dirs := dirsOf acc asg
+      let rest := restOf acc asg
+      let e0 := l1 rest
+      allSigns act.2.length fun s' =>
+        let s := 1 :: s'
+        let t0 := base s dirs
+        let t := Int.mul sc (tgtVal s ts)
+        patGo one s (fun lo hi acc err =>
+            let e : ℤ := (Nat.add err (restErr e0 rest acc) : ℕ)
+            ile (t - r) (lo - e) && ile (hi + e) (t + r))
+          us (Int.add t0 lo) (Int.add t0 hi) [] err)
+      w [] b b (smul w1 (full 9 F c)) 0
 
-def outGo (f : ℕ → Row → ℤ → List ℕ → Bool) : ℕ → ℕ → List Row → List ℤ → List (List ℕ) → Bool
+def outGo (f : ℕ → Row → ℤ → ℕ × List ℕ → Bool) :
+    ℕ → ℕ → List Row → List ℤ → List (ℕ × List ℕ) → Bool
   | 0, _, _, _, _ => true
   | m + 1, c, ws, bs, ks =>
-    f c (ws.headD []) (bs.headD 0) (ks.headD []) && outGo f m (Nat.succ c) ws.tail bs.tail ks.tail
+    f c (ws.headD []) (bs.headD 0) (ks.headD (0, [])) && outGo f m (Nat.succ c) ws.tail bs.tail ks.tail
 
 /-! ### The whole check -/
 
-def headsOK (N : Net) (S : ℕ) (s : Tab) (hd : List Hd) : Bool :=
-  Nat.beq hd.length N.H && walk (headOK N S s) 0 hd
+noncomputable def headsOK (N : Net) (S : ℕ) (s : Tab) (hd : List Hd) : Bool :=
+  Nat.beq hd.length N.H && Nat.ble N.H 6 && walk (headOK N S s) 0 hd
 
 /-- Value forms per head, for lookup. -/
-def valueForms (N : Net) (s : Tab) : List (List SV) :=
+noncomputable def valueForms (N : Net) (s : Tab) : List (List SV) :=
   N.WV.map fun W => W.map fun r => lin (full 8 s) r
 
 /-- Heads and coordinates after attention, starting from state `s`. -/
-def attnOK (N : Net) (S : ℕ) (s : Tab) (st : Step) : Bool :=
+noncomputable def attnOK (N : Net) (S : ℕ) (s : Tab) (st : Step) : Bool :=
   headsOK N S s st.hd &&
   attnGo (N.den ^ 2) s st.F st.hd (valueForms N s) N.D 0 N.WO
 
-def hidOK (N : Net) (S : ℕ) (st : Step) : Bool :=
+noncomputable def hidOK (N : Net) (S : ℕ) (st : Step) : Bool :=
   hidGo (N.den ^ 2 * S : ℕ) st.F st.P 0 N.Win N.bin
 
-def outOK (N : Net) (S : ℕ) (dst : Tab) (st : Step) : Bool :=
+noncomputable def outOK (N : Net) (S : ℕ) (dst : Tab) (st : Step) : Bool :=
   outGo (coordOK N.K (N.den ^ 3 * S) (N.den ^ 4 * Lam) (N.den ^ 2 * Lam) st.F st.P dst)
     N.D 0 N.Wout N.bout st.act
 
 /-- One loop sends state `s` into state `dst`. -/
-def stepOK (N : Net) (S : ℕ) (s dst : Tab) (st : Step) : Bool :=
+noncomputable def stepOK (N : Net) (S : ℕ) (s dst : Tab) (st : Step) : Bool :=
   attnOK N S s st && hidOK N S st && outOK N S dst st
 
 /-- What coordinate `c` holds at the start. -/
@@ -408,37 +436,43 @@ def initLit (B K c : ℕ) : SV :=
   else bif Nat.blt c (3 * B + K) then [(16 * (c - 3 * B + 1), 1)]
   else []
 
-def initGo (B K S : ℕ) (s : Tab) : ℕ → ℕ → Bool
+noncomputable def initGo (B K S : ℕ) (s : Tab) : ℕ → ℕ → Bool
   | 0, _ => true
   | m + 1, c =>
     let o := s.at c
-    Nat.ble (l1 (add (smul S (initLit B K c)) (neg o.1))) o.2 && initGo B K S s m (Nat.succ c)
+    Nat.ble (l1 (add (smul S (initLit B K c)) (neg o.1))) o.2 &&
+      o.1.all (fun p => Nat.ble (p.1 % 16) 6) && initGo B K S s m (Nat.succ c)
 
 /-- Row `b` of the readout has the sign of `R b`, for `b, b+1, ...`. -/
-def readGo (s : Tab) : ℕ → List Row → Bool
+noncomputable def readGo (s : Tab) : ℕ → List Row → Bool
   | _, [] => true
   | b, w :: ws =>
     let f := lin (full 8 s) w
     ile (Nat.succ (l1 f) : ℕ) (Int.mul 2 (coef (16 * b + 3) f)) && readGo s (Nat.succ b) ws
 
+/-- All indices of a row are below this. -/
+noncomputable def top (l : Row) : ℕ :=
+  @List.rec (ℕ × ℤ) (fun _ => ℕ) 0 (fun p _ ih => sw(Nat.ble ih p.1; Nat.succ p.1; ih)) l
+
+noncomputable def rowsBelow (d : ℕ) (W : List Row) : Bool := W.all fun r => Nat.ble (top r) d
+
 /-- Shape of the net and range of all column indices. -/
-def wfOK (N : Net) : Bool :=
-  let col (d : ℕ) (r : Row) : Bool := r.all fun p => Nat.blt p.1 d
-  let mats (W : List (List Row)) : Bool := W.all fun h => Nat.beq h.length N.E && h.all (col N.D)
+noncomputable def wfOK (N : Net) : Bool :=
+  let mats (W : List (List Row)) : Bool :=
+    Nat.beq W.length N.H && W.all fun h => Nat.beq h.length N.E && rowsBelow N.D h
   Nat.blt 0 N.den && Nat.beq N.T N.K && Nat.blt 0 N.B && Nat.ble (3 * N.B + N.K) N.D &&
-  Nat.beq N.WQ.length N.H && Nat.beq N.WK.length N.H && Nat.beq N.WV.length N.H &&
-  Nat.beq N.WO.length N.H && Nat.beq N.Win.length N.M && Nat.beq N.WU.length N.B &&
   mats N.WQ && mats N.WK && mats N.WV &&
-  N.WO.all (fun h => h.all (col N.E)) && N.Win.all (col N.D) && N.Wout.all (col N.M) &&
-  N.WU.all (col N.D)
+  (Nat.beq N.WO.length N.H && N.WO.all (rowsBelow N.E)) &&
+  (Nat.beq N.Win.length N.M && rowsBelow N.D N.Win) && rowsBelow N.M N.Wout &&
+  (Nat.beq N.WU.length N.B && rowsBelow N.D N.WU)
 
 /-- The steps of the certificate, one after the other; at most `t` loops are still to do. -/
-def chain (N : Net) (S : ℕ) (loop : Option Step) : Tab → List Step → ℕ → Bool
+noncomputable def chain (N : Net) (S : ℕ) (loop : Option Step) : Tab → List Step → ℕ → Bool
   | s, [], t =>
     readGo s 0 N.WU && match loop with | some st => stepOK N S s s st | none => Nat.beq t 0
   | s, st :: r, t => stepOK N S s st.dst st && Nat.blt 0 t && chain N S loop st.dst r (Nat.pred t)
 
-def check (N : Net) (w : Witness) : Bool :=
+noncomputable def check (N : Net) (w : Witness) : Bool :=
   wfOK N && Nat.blt 0 w.S && initGo N.B N.K w.S w.st0 N.D 0 && chain N w.S w.loop w.st0 w.steps N.T
 
 end PermPower

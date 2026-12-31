@@ -8,3 +8,13 @@ rev = "v4.37.1"
 
 [[lean_lib]]
 name = "PermPower"
+
+# one module per published weight file; `needs` makes Lake rebuild when a weight file changes
+[[input_dir]]
+name = "weights"
+path = "../weights"
+text = true
+
+[[lean_lib]]
+name = "Nets"
+needs = ["weights"]

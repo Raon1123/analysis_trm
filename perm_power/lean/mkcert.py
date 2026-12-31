@@ -2,6 +2,7 @@
 """Search for a certificate that weights/net.txt is right on every input (see DESIGN.md, PermPower/Check.lean).
 
     mkcert.py net.txt [--chain m] [--iters N] [--kmax k] [--top n] [--out cert.txt]
+                      [--prune eps] [--bits b]
 
 Prints, per loop: role, gap `g` per differing name bit, score noise `N0` and leak `delta` of every head, and the
 coordinates with the largest radius together with the weights to blame. Exit code 0 when a certificate exists;
@@ -103,14 +104,15 @@ def heads(N, A, r, roles=None):
 
 
 def attend(N, A, r, hd):
-    """Coordinates after attention: F over 1, K, X, P, R, P2, C, S and the radius rho."""
-    B, D, nk = N.B, N.D, 1 + N.K; F = np.zeros((D, nk + 6 * B)); F[:, :A.shape[1]] = A; rho = r.copy(); parts = []
+    """Coordinates after attention: F over 1, K, X, P, R, P2, C, S; `rho` is what the heads leak or read as junk;
+    `reads[h]` how the noise of the item read by head h enters."""
+    B, D, nk = N.B, N.D, 1 + N.K; F = np.zeros((D, nk + 6 * B)); F[:, :A.shape[1]] = A; rho = 0 * r; reads = []
     for h, o in enumerate(hd):
         OV = N.WO[h] @ N.WV[h]; V = OV @ A; F[:, :nk] += V[:, :nk]; ns = abs(OV) @ r; lit = abs(V[:, nk:]).sum(1)
-        if o['role'] == 0: parts.append((ns + lit, 0 * ns)); rho += ns + lit; continue
+        if o['role'] == 0: reads.append(0 * OV); rho += ns + lit; continue
         for src, dst in enumerate((1, 3, 4) if o['role'] == 1 else (2, 4, 5)): F[:, nk + dst * B:nk + (dst + 1) * B] += V[:, nk + src * B:nk + (src + 1) * B]
-        lk = 2 * o['delta'] * (ns + lit); rho += ns + lk; parts.append((ns, lk))
-    return F, rho, parts
+        rho += 2 * o['delta'] * (ns + lit); reads.append(OV * r)
+    return F, rho, reads
 
 
 def clampbox(b, hw):
@@ -124,8 +126,8 @@ def clampbox(b, hw):
 
 class Loop:
     def __init__(o, N, A, r, roles=None):
-        o.N, o.r = N, r; o.nl = 1 + N.K + 6 * N.B; o.hd = heads(N, A, r, roles); o.F, o.rho, o.parts = attend(N, A, r, o.hd)
-        o.FF = np.concatenate([o.F, np.diag(o.rho)], 1); o.P = N.Win @ o.FF; o.P[:, 0] += N.bin
+        o.N, o.r = N, r; o.nl = 1 + N.K + 6 * N.B; o.hd = heads(N, A, r, roles); o.F, o.rho, o.reads = attend(N, A, r, o.hd)
+        o.FF = np.concatenate([o.F, np.diag(o.rho), np.diag(r)] + o.reads, 1); o.P = N.Win @ o.FF; o.P[:, 0] += N.bin
         o.W = abs(N.Wout) @ abs(o.P[:, :o.nl]) + abs(o.F)
 
     def intervals(o, c, act, detail=False):
@@ -223,11 +225,12 @@ def blame(o, res, st, sup, c, top=5):
     N = o.N; _, act, S, lo, hi, lit = res[c]; v = lit @ st[0][c, sup[c]]; dev = np.maximum(hi - v, v - lo); i = int(dev.argmax()); _, _, _, t = o.intervals(c, act, True)
     print(f"      {cname(N, c)}: new value in [{lo[i]:.3f},{hi[i]:.3f}], centre {v[i]:.3f}, when " + (' '.join(('+' if S[i, q] > 0 else '-') + vname(N, v) for q, v in enumerate(act)) or 'always'))
     cf = t['cf'][i]; rx = t['relax'][i]
-    it = [((lo[i] + hi[i]) / 2 - v[i], 'middle off centre')] + [(x, vname(N, u) + (f' ({x/o.rho[u-o.nl]:+.2f} x {o.rho[u-o.nl]:.3f})' if u >= o.nl and o.rho[u - o.nl] else '')) for u, x in enumerate(cf) if x] + \
+    def nm(u):
+        if u < o.nl: return vname(N, u)
+        k, q = divmod(u - o.nl, N.D); return (f'leak into {cname(N, q)}' if k == 0 else f'own error of {cname(N, q)}' if k == 1 else f'error of {cname(N, q)} in the item read by head {k-2}')
+    it = [((lo[i] + hi[i]) / 2 - v[i], 'middle off centre')] + [(x, nm(u)) for u, x in enumerate(cf) if x] + \
          [(rx[m], f'bend of unit {t["u"][m]} (w={t["w"][m]:+.2f}, input {t["base"][i][m]:+.2f}+-{t["hw"][m]:.2f})') for m in range(len(rx))]
     print('         ' + ', '.join(f'{abs(x):.3f} {n}' for x, n in sorted(it, key=lambda z: -abs(z[0]))[:top] if abs(x) > 1e-4))
-    p = [(o.parts[h][k][c], f'head {h} {n}') for h in range(N.H) for k, n in enumerate(['reads noise', 'leak'])]
-    if o.rho[c] > 1e-4: print(f'         noise({cname(N, c)}) after attention {o.rho[c]:.3f} = {o.r[c]:.3f} before' + ''.join(f' + {x:.3f} {n}' for x, n in p if x > 1e-4))
 
 
 def readout(N, st):
@@ -238,14 +241,15 @@ def readout(N, st):
 class Result: ok = False
 
 
-def analyse(N, chain=3, iters=80, kmax=6, top=5, seed=0, thr=.05, settle=12, verbose=True):
+def analyse(N, chain=3, iters=80, kmax=6, top=5, seed=0, thr=.05, settle=12, verbose=True, sim=None):
     """Result: ok, states [(A, r)], acts, roles, looped (last state maps into itself), margin, radius."""
     say = print if verbose else (lambda *a, **k: None); K, B, D = N.K, N.B, N.D; R = Result(); chain = min(chain, K)
-    sim, bad = simulate(N, np.random.default_rng(seed)); say(f'simulated runs: wrong answers after all {K} loops {bad[-1]:.2%}, worst loop {max(bad[1:]):.2%}')
+    sim, bad = sim or simulate(N, np.random.default_rng(seed)); R.sim = sim, bad; say(f'simulated runs: wrong answers after all {K} loops {bad[-1]:.2%}, worst loop {max(bad[1:]):.2%}')
     sup = layout(N, sim, min(2, K - 1), max(K // 2, min(2, K - 1)), thr); R.sup, R.sim_bad = sup, bad; slot = lambda c: [1 + K + c] if c < 3 * B else [1 + c - 3 * B] if c < 3 * B + K else []
     odd = [f"{cname(N, c)}={'+'.join(vname(N, v) for v in sup[c]) or '0'}" for c in range(D) if sup[c] != slot(c)]
     if odd: say('holding something other than their own slot: ' + ' '.join(odd))
     A = np.zeros((D, 1 + K + 3 * B)); A[np.arange(3 * B), 1 + K + np.arange(3 * B)] = 1; A[3 * B + np.arange(K), 1 + np.arange(K)] = 1; st = (A, np.zeros(D))
+    if N.T != K: say(f'NO CERTIFICATE: T = {N.T} but K = {K}'); R.why = 'T is not K'; return R
     def report(tag, o, res, s2):
         q = s2[1]; f = lambda a, b: f'{q[a:b].max(initial=0):.3f}'
         say(f'-- {tag}: radii x {f(0,B)}  p {f(B,2*B)}  r {f(2*B,3*B)}  k {f(3*B,3*B+K)}  scratch {f(3*B+K,D)};  readout margin {readout(N, s2).min():.3f}')
@@ -281,6 +285,55 @@ def analyse(N, chain=3, iters=80, kmax=6, top=5, seed=0, thr=.05, settle=12, ver
     m = readout(N, st); R.margin, R.radius = float(m.min()), float(st[1].max())
     if m.min() <= 0: return stop(f'readout margin {m.min():.3f} at bit {m.argmin()}')
     R.ok = True; say(f'certificate found (floats): readout margin {m.min():.3f}'); return R
+
+
+def box(N, h, kmax=7):
+    """Do all states within h of the input encoding (own name exact, scratch near 0) stay there? Result, tightened if so."""
+    K, B, D = N.K, N.B, N.D; R = Result(); q = 3 * B; A = np.zeros((D, 1 + K + q)); A[np.arange(q), 1 + K + np.arange(q)] = 1; A[q + np.arange(K), 1 + np.arange(K)] = 1
+    sup = [list(np.nonzero(a)[0]) for a in A]; r = np.full(D, float(h)); r[:B] = 0; R.radius = h; memo = {}
+    for i in range(6):
+        o = Loop(N, A, r); res = outputs(o, sup, memo, kmax); new = land(N, res, sup, (A, 0 * r))[1]; R.need = new
+        if (new > r).any(): break
+        R.ok = True; R.roles = [[x['role'] for x in o.hd]]; R.acts = [[memo[c] for c in range(D)]]; R.states = [(A, r)]; r = new + .02 * (r - new)
+    if R.ok: R.margin = float(readout(N, R.states[0]).min()); R.radius = float(R.states[0][1].max()); R.looped = True; R.ok = R.margin > 0
+    return R
+
+
+def trim(N, R):
+    """Fewer enumerated signs in the final loop where the radius has room for it: every literal dropped halves the
+    number of cases Lean has to check. Radii are widened as far as they stay closed (at most by a quarter)."""
+    A, r = R.states[-1]; sup = [list(np.nonzero(a)[0]) for a in A]; acts = list(R.acts[-1])
+    def needs(o, c, act):
+        S, lo, hi = o.intervals(c, act); v = newlits(N, sup[c], act, S) @ A[c, sup[c]]; return max((hi - v).max(), (v - lo).max())
+    for k in (1.25, 1.12, 1.05, 1.):
+        o = Loop(N, A, r * k, R.roles[-1])
+        if (readout(N, (A, r * k)) > 0).all() and all(needs(o, c, acts[c]) <= r[c] * k * (.99 if k > 1 else 1) + 1e-9 for c in range(N.D)): break
+    else: return R
+    r = r * k; before = sum(2 ** len(a) for a in acts)
+    for c in range(N.D):
+        req = need(N, sup[c]); W = o.W[c]
+        if needs(o, c, req) <= .98 * r[c]: acts[c] = req; continue
+        for v in sorted(set(acts[c]) - set(req), key=lambda v: W[v]):
+            t = [u for u in acts[c] if u != v]
+            if needs(o, c, t) <= .98 * r[c]: acts[c] = t
+    R.states[-1] = (A, r); R.acts[-1] = acts; R.cases = before, sum(2 ** len(a) for a in acts); return R
+
+
+def certify(N, chain=3, **kw):
+    """Report from `analyse`; then look for the certificate that is cheapest to check (fewest separate first loops)."""
+    say = print if kw.get('verbose', True) else (lambda *a: None); R = analyse(N, chain, **kw)
+    if N.T != N.K: return R
+    kw = {**kw, 'verbose': False}
+    for m in (0, 1):
+        if R.ok and m < chain:
+            Q = analyse(N, m, sim=R.sim, **kw)
+            if Q.ok: say(f'a certificate with {m} separate first loops exists: radius {Q.radius:.3f}, margin {Q.margin:.3f}'); return Q
+    if not R.ok:
+        for h in (.05, .1, .15, .2, .25, .3, .35, .4):
+            Q = box(N, h)
+            if Q.ok: say(f'certificate found (floats): everything within {h} of the input encoding stays there; radius {Q.radius:.3f}, margin {Q.margin:.3f}'); return Q
+            c = int((Q.need - h * (np.arange(N.D) >= N.B)).argmax()); say(f'   box of radius {h}: {cname(N, c)} needs {Q.need[c]:.3f}')
+    return R
 
 
 # ---------- second pass in exact integers, mirroring PermPower/Check.lean ----------
@@ -322,7 +375,8 @@ def delta_bound(B, g, n0, d):
 
 
 def exact_loop(N, S, st, dst, acts, roles, prune):
-    """Tables for one loop from state st, and the radius each coordinate needs around the centres dst[c][0]."""
+    """Tables for one loop from state st, the radius each coordinate needs around the centres dst[c][0], and a
+    function giving these radii when units that move by at most tau (per coordinate) count as noise."""
     B, D, den, I = N.B, N.D, N.den, N.i; forms = [with_noise(f, c, 8) for c, f in enumerate(st)]; hd, Vs = [], []
     for h, role in enumerate(roles):
         Vs.append([lin(forms, r) for r in rows(I['WV'][h])])
@@ -338,32 +392,49 @@ def exact_loop(N, S, st, dst, acts, roles, prune):
         dl = delta_bound(B, 2 * g, 2 * n0, den ** 2 * S ** 2) * 2 ** 80; hd.append((role, g, n0, math.ceil(dl), 80))
     F = []
     for c in range(D):
-        t = {}; axpy(t, den ** 2, st[c][0]); n = den ** 2 * st[c][1]
+        t = {}; axpy(t, den ** 2, forms[c]); n = 0
         for h, role in enumerate(roles):
             o = lin(Vs[h], [(int(e), int(I['WO'][h][c, e])) for e in np.nonzero(I['WO'][h][c])[0]]); ns = 0
             for v, x in o.items():
                 if v % 16 == 0: t[v] = t.get(v, 0) + x
-                elif v % 16 <= 3 and role: w = v + {(1, 1): 1, (1, 2): 2, (1, 3): 2, (2, 1): 2, (2, 2): 3, (2, 3): 3}[role, v % 16]; t[w] = t.get(w, 0) + x
+                elif v % 16 in (1, 2, 3, 8) and role: w = v + (2 + h if v % 16 == 8 else {(1, 1): 1, (1, 2): 2, (1, 3): 2, (2, 1): 2, (2, 2): 3, (2, 3): 3}[role, v % 16]); t[w] = t.get(w, 0) + x
                 else: n += abs(x)
             if role: n -= -2 * hd[h][3] * sum(abs(x) for v, x in o.items() if v % 16) // 2 ** hd[h][4]
         F.append(chop(t, n, prune * den ** 2 * S))
     ff = [with_noise(f, c, 9) for c, f in enumerate(F)]; one = den ** 3 * S; P = []
     for m, r in enumerate(rows(I['Win'])):
         t = lin(ff, r); t[0] = t.get(0, 0) + int(I['bin'][m]) * den ** 2 * S; P.append(chop(t, 0, prune * one))
-    needr = []; sc = den ** 4 * LAM; W = rows(I['Wout'])
-    for c in range(D):
-        act = acts[c]; tg = [target_term(N, v, a, act) for v, a in dst[c][0].items()]; split = lambda d: ([d.get(0, 0)] + [d.get(v, 0) for v in act], {v: x for v, x in d.items() if v and v not in act})
-        sd, sr = split(ff[c]); un = []
-        for m, w in W[c]: d, r = split(P[m][0]); un.append((w, d, r, P[m][1], P[m][1] + l1(r)))
-        w1 = den ** 2 * LAM; need_ = 0
-        for signs in itertools.product((1, -1), repeat=len(act)):
-            s = (1,) + signs; dot = lambda d: sum(x * y for x, y in zip(d, s)); lo = hi = w1 * dot(sd) + int(I['bout'][c]) * one * LAM; acc = {}; axpy(acc, w1, sr); err = 0
-            for w, d, r, h, hw in un:
-                b = dot(d); lam, mn, mx = unit_val(one, b, hw); x, y = w * mn, w * mx; z = w * lam * b; lo += z + min(x, y); hi += z + max(x, y)
-                if lam: axpy(acc, w * lam, r); err += abs(w * lam) * h
-            t = sc * sum(a * (s[q1] if s[q0] == 1 else s[q2]) for a, q0, q1, q2 in tg); e = err + l1(acc); need_ = max(need_, t - lo + e, hi + e - t)
-        needr.append(-(-need_ // sc))
-    return hd, F, P, needr
+    W = rows(I['Wout']); need_ = [spread(N, one, F, ff, P, c, W[c], dst[c][0], acts[c], 0) for c in range(D)]
+    return hd, F, P, need_, lambda dst, taus: [spread(N, one, F, ff, P, c, W[c], dst[c][0], acts[c], taus[c]) for c in range(D)], [moves(w, P, one) for w in W]
+
+
+def moves(row, P, one):
+    """How far each unit of a row can move its output, smallest first."""
+    out = []
+    for m, w in row:
+        p, h = P[m]; b = p.get(0, 0); hw = h + l1(p) - abs(b); out.append(abs(w) * (max(min(b + hw, one), -one) - max(min(b - hw, one), -one)))
+    return sorted(out)
+
+
+def spread(N, one, F, ff, P, c, row, centre, act, tau):
+    """Radius needed by output c around `centre` (coordOK in Check.lean)."""
+    sc = N.den ** 4 * LAM; act_ = set(act); tg = [target_term(N, v, a, act) for v, a in centre.items()]; b0 = int(N.i['bout'][c]) * one * LAM
+    split = lambda d: ([d.get(0, 0)] + [d.get(v, 0) for v in act], {v: x for v, x in d.items() if v and v not in act_})
+    acc = {}; axpy(acc, N.den ** 2 * LAM, ff[c]); err = 0; lo0 = hi0 = b0; live = []
+    for m, w in row:
+        p, h = P[m]; b = p.get(0, 0); hw = h + l1(p) - abs(b); l, u = b - hw, b + hw; cl, ch = (max(min(z, one), -one) for z in (l, u))
+        if abs(w) * (ch - cl) <= tau: x, y = w * LAM * cl, w * LAM * ch; lo0 += min(x, y); hi0 += max(x, y)
+        elif -one <= l and u <= one: axpy(acc, w * LAM, p); err += abs(w) * LAM * h
+        else: d, r = split(p); live.append((w, d, r, h, h + l1(r)))
+    sd, rest = split(acc); e0 = l1(rest); worst = 0
+    for signs in itertools.product((1, -1), repeat=len(act)):
+        s = (1,) + signs; dot = lambda d: sum(x * y for x, y in zip(d, s)); t0 = dot(sd); lo, hi = t0 + lo0, t0 + hi0; ex, e = {}, err
+        for w, d, r, h, hw in live:
+            b = dot(d); lam, mn, mx = unit_val(one, b, hw); x, y = w * mn, w * mx; z = w * lam * b; lo += z + min(x, y); hi += z + max(x, y)
+            if lam: axpy(ex, w * lam, r); e += abs(w * lam) * h
+        e += l1({v: rest.get(v, 0) + ex.get(v, 0) for v in {*rest, *ex}}) if ex else e0
+        t = sc * sum(a * (s[q1] if s[q0] == 1 else s[q2]) for a, q0, q1, q2 in tg); worst = max(worst, t - lo + e, hi + e - t)
+    return -(-worst // sc)
 
 
 def chop(t, n, eps):
@@ -389,21 +460,49 @@ def target_term(N, v, a, act):
     return a, q(16), q(v + 2), q(v)
 
 
-def exact(N, R, bits=20, prune=0., tries=8, say=print):
-    """Integer certificate, or None. States are scaled by S = 2^bits."""
-    S = 2 ** bits; ints = lambda st: [({code(N, v): int(x) for v, x in sorted(((v, round(A[v] * S)) for v in np.nonzero(A)[0]), key=lambda z: code(N, z[0])) if x}, math.ceil(r * S)) for A, r in zip(*st)]
-    st = [ints(s) for s in R.states]; st[0] = ints((R.states[0][0], 0 * R.states[0][1])); acts = [[sorted(code(N, v) for v in a) for a in A] for A in R.acts]; m = len(st) - 1; steps = []
-    if m == 0: st[0] = ints(R.states[0])
-    for t in range(m):
-        hd, F, P, nr = exact_loop(N, S, st[t], st[t + 1], acts[t], R.roles[t], prune)
-        last = R.looped and t == m - 1; st[t + 1] = [(f[0], max(n, f[1]) if last else n) for f, n in zip(st[t + 1], nr)]; steps.append((hd, F, P, acts[t]))
+def exact(N, R, bits=20, prune=0., slack=.03, tries=12, say=print):
+    """Integer certificate, or None. States are scaled by S = 2^bits; `slack` widens the radii a little, which lets
+    the check skip units that hardly move."""
+    S = 2 ** bits; ints = lambda A, r: [({code(N, v): x for v, x in sorted(((v, round(A[c][v] * S)) for v in np.nonzero(A[c])[0]), key=lambda z: code(N, z[0])) if x}, math.ceil(r[c] * S)) for c in range(N.D)]
+    more = lambda st, k=1 + slack: [(f[0], math.ceil(f[1] * k)) for f in st]; st = [ints(A, r) for A, r in R.states]; acts = [[sorted(code(N, v) for v in a) for a in A] for A in R.acts]; m = len(st) - 1; steps = []
+    if R.looped: st[m] = more(st[m])
+    def finish(L, dst, act):
+        """Hand out what is left of the radius to units treated as noise."""
+        hd, F, P, nr, again, mv = L; tau = []
+        for f, n, m in zip(dst, nr, mv):
+            left = max(0, f[1] - n) * N.den ** 4 * 9 // 10; t = 0
+            for x in m:
+                left -= x
+                if left < 0: break
+                t = x
+            tau.append(t)
+        ok = [n <= f[1] for f, n in zip(dst, again(dst, tau))]; tau = [t if g else 0 for t, g in zip(tau, ok)]; assert all(n <= f[1] for f, n in zip(dst, again(dst, tau))); return hd, F, P, list(zip(tau, act))
     loop = None
     if R.looped:
         for i in range(tries):
-            hd, F, P, nr = exact_loop(N, S, st[m], st[m], acts[m], R.roles[m], prune); w = max(n - f[1] for f, n in zip(st[m], nr)); say(f'   exact pass {i+1}: ' + ('closed' if w <= 0 else f'needs {w / S:.1e} more'))
-            if w <= 0: loop = (hd, F, P, acts[m]); break
-            st[m] = [(f[0], n + 2 * (n - f[1]) + 2 if n > f[1] else f[1]) for f, n in zip(st[m], nr)]
-        if loop is None: return None
+            L = exact_loop(N, S, st[m], st[m], acts[m], R.roles[m], prune); w = max(n - f[1] for f, n in zip(st[m], L[3])); say(f'   exact pass {i+1}: ' + ('closed' if w <= 0 else f'needs {w / S:.1e} more'))
+            if w <= 0: break
+            st[m] = [(f[0], n + 2 * (n - f[1]) + 2 if n > f[1] else f[1]) for f, n in zip(st[m], L[3])]
+        else: return None
+        for i in range(tries):  # the last chained loop has to land in it as well
+            if m == 0: break
+            q = more([(f[0], 0) for f in st[0]]); cur = q
+            for t in range(m - 1): cur = [(f[0], math.ceil(n * (1 + slack / 2))) for f, n in zip(st[t + 1], exact_loop(N, S, cur, st[t + 1], acts[t], R.roles[t], prune)[3])]
+            nr = exact_loop(N, S, cur, st[m], acts[m - 1], R.roles[m - 1], prune)[3]
+            if all(n <= f[1] for f, n in zip(st[m], nr)): break
+            st[m] = [(f[0], max(f[1], math.ceil(n * 1.01) + 1)) for f, n in zip(st[m], nr)]; L = exact_loop(N, S, st[m], st[m], acts[m], R.roles[m], prune)
+            if any(n > f[1] for f, n in zip(st[m], L[3])): say('the last chained loop does not land in the final state'); return None
+        else: return None
+        loop = finish(L, st[m], acts[m])
+    if m: st[0] = [(f[0], 0) for f in st[0]]
+    for c, (f, n) in enumerate(st[0]):  # the input lies in the first state
+        t = dict(f); v = code(N, 1 + N.K + c) if c < 3 * N.B else 16 * (c - 3 * N.B + 1) if c < 3 * N.B + N.K else None
+        if v is not None: t[v] = t.get(v, 0) - S
+        if l1(t) > n: st[0][c] = (f, l1(t)); assert m or n >= l1(t), 'input not covered'
+    for t in range(m):
+        L = exact_loop(N, S, st[t], st[t + 1], acts[t], R.roles[t], prune)
+        if not (R.looped and t == m - 1): st[t + 1] = [(f[0], math.ceil(n * (1 + slack / 2))) for f, n in zip(st[t + 1], L[3])]
+        steps.append(finish(L, st[t + 1], acts[t]))
     forms = [with_noise(f, c, 8) for c, f in enumerate(st[-1])]
     for b, r in enumerate(rows(N.i['WU'])):
         f = lin(forms, r)
@@ -417,7 +516,7 @@ def write(cert, path, say=print):
     def sv(d): out.append(len(d)); [out.extend(z) for z in sorted(d.items())]
     def tab(T): out.append(len(T)); [(sv(f), out.append(n)) for f, n in T]
     def step(dst, s):
-        tab(dst); hd, F, P, act = s; out.append(len(hd)); [out.extend(h) for h in hd]; tab(F); tab(P); out.append(len(act)); [(out.append(len(a)), out.extend(a)) for a in act]
+        tab(dst); hd, F, P, act = s; out.append(len(hd)); [out.extend(h) for h in hd]; tab(F); tab(P); out.append(len(act)); [(out.append(t), out.append(len(a)), out.extend(a)) for t, a in act]
     out.append(S); tab(st[0]); out.append(len(steps)); [step(d, s) for d, s in zip(st[1:], steps)]; out.append(int(loop is not None))
     if loop: step([], loop)
     with open(path, 'w') as f:
@@ -427,9 +526,16 @@ def write(cert, path, say=print):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('net'); p.add_argument('--out')
-    for k, v in dict(chain=3, iters=80, kmax=6, top=5, seed=0, thr=.05, bits=20, prune=0.).items(): p.add_argument('--' + k, type=type(v), default=v)
-    a = p.parse_args(); N = read(a.net); R = analyse(N, a.chain, a.iters, a.kmax, a.top, a.seed, a.thr); cert = None
+    for k, v in dict(chain=3, iters=80, kmax=6, top=5, seed=0, thr=.05, bits=20, prune=-1.).items(): p.add_argument('--' + k, type=type(v), default=v)
+    a = p.parse_args(); N = read(a.net); R = certify(N, a.chain, iters=a.iters, kmax=a.kmax, top=a.top, seed=a.seed, thr=a.thr); cert = None
     if R.ok and a.out:
-        cert = exact(N, R, a.bits, a.prune); print('EXACT CERTIFICATE' if cert else 'NO EXACT CERTIFICATE')
+        if R.looped: trim(N, R); print('sign patterns in the final loop: %d, %d after trimming' % getattr(R, 'cases', (0, 0)))
+        keep = [(A.copy(), r.copy()) for A, r in R.states]
+        for eps in [a.prune] if a.prune >= 0 else (3e-3, 1e-3, 3e-4, 1e-4, 0.):  # small coefficients of the intermediate forms count as noise if there is room
+            R.states = list(keep)
+            try: cert = exact(N, R, a.bits, eps, say=lambda *x: None)
+            except (AssertionError, ValueError): cert = None
+            if cert: print(f'coefficients below {eps} treated as noise'); break
+        print('EXACT CERTIFICATE' if cert else 'NO EXACT CERTIFICATE')
         if cert: write(cert, a.out)
     sys.exit(0 if R.ok and (cert or not a.out) else 1)

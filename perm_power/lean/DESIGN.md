@@ -1,36 +1,48 @@
 # Proof design
 
-Goal: `check N w = true -> forall n <= 2^B, forall sigma : Perm (Fin n), forall k < 2^K, N.Correct sigma k`
-for `N.T = N.K`, with `check` a plain Bool function on integers that the kernel evaluates
-(`by decide +kernel` or `rfl`; `native_decide` and any axiom beyond propext, Quot.sound,
-Classical.choice are forbidden). The theorem is generic in the weights; the trained numbers enter
-only through `check`. `PermPower/Model.lean` is the trusted statement and must not be changed.
+`check_sound` (`PermPower/Sound.lean`): `check N w = true -> forall n <= 2^B, forall sigma : Perm (Fin n),
+forall k < 2^K, N.Correct sigma k`. `check` is a plain Bool function on integers that the kernel evaluates
+(no `native_decide`; axioms propext, Quot.sound, Classical.choice). The theorem is generic in the weights; the
+trained numbers enter only through `check`. `PermPower/Model.lean` is the trusted statement and must not be changed.
 
-## Discrete invariant
-After `t` loops write `pi = sigma^(2^t)`, `rho = sigma^(k mod 2^t)`. For token `i` define +-1 literals
-`X b = code(i)_b`, `P b = code(pi i)_b`, `R b = code(rho i)_b`, `K j = bit (t+j) of k` (only for `t+j < K`).
-State certificate: each coordinate `c` has a literal `l_c`, a centre `a_c` and a radius `r_c` with
-`|x_i[c] - a_c * l_c| <= r_c` (scratch: `a_c = 0`). A register coordinate whose literal is `K j` with
-`t+j >= K` only satisfies `|x_i[c]| <= |a_c| + r_c`. The witness is a chain S_0, S_1, ..., S_m: S_0 is the exact input, each step maps
-S_s into S_{s+1}, and S_m into itself (or m = T). First loops differ in amplitude from later ones, hence the chain.
+## Files
+- `Model.lean` the network over the reals (trusted). `Load.lean` weight file -> `Net` literal.
+- `Check.lean` witness and check. `CertLoad.lean` certificate file -> `Witness` literal.
+- `Softmax.lean`, `SoundForm.lean` (linear forms, clamp), `SoundMlp.lean`, `SoundAttn.lean`, `Sound.lean`: the proof.
+- `Parts.lean` `prove_check ok net cert`: evaluates the check in blocks, one kernel theorem each.
+- `mkcert.py` searches for the witness; without `--out` it only reports what stands in the way.
+
+    import PermPower.Load
+    import PermPower.Parts
+    load_net net "../../weights/net.txt"
+    load_cert cert "../../weights/cert.txt"
+    prove_check ok net cert
+    seal Net.Correct in    -- keeps the elaborator from unfolding the whole network
+    theorem final : forall n <= 2 ^ net.B, forall (sigma : Equiv.Perm (Fin n)) (k : Nat),
+        k < 2 ^ net.K -> net.Correct sigma k := ok.correct
+
+## Invariant
+After `t` loops write `pi = sigma^(2^t)`, `rho = sigma^(k mod 2^t)`. Item `i` has +-1 literals `X b`, `P b`, `R b`: bit b
+of the names of `i`, `pi i`, `rho i`; and `K j`: bit `t+j` of `k`, which is -1 past the top because `k < 2^K`.
+A state table gives every coordinate a linear form in these literals and a radius. The witness is a chain
+S_0, ..., S_m: S_0 contains the input, step s maps S_s into S_{s+1}, and `loop` maps S_m into itself
+(or there is no `loop` and m = T). Everything is an integer linear form in variables with values in [-1, 1]
+(errors are variables too), so the bound for a form is the sum of its absolute coefficients.
 
 ## Attention
-Head `h` has a role: `p` (its query follows `P`) or `r` (follows `R`). With target `j* = pi i` or `rho i`:
-`score(i,j*) - score(i,j) >= g * hamming(j, j*) - N0`, from interval bounds on `x_i^T WQ^T WK` per key
-coordinate: own-name coordinates differ only where the codes differ, all other key coordinates are noise in N0.
-Then the weight off the target is at most `delta = exp(N0) * ((1+exp(-g))^B - 1)`: the n <= 2^B names are
-distinct, so the sum over all codes factorises. So each head output is `WO WV x_{j*}` up to
-`delta * spread`. For the `p` head the target's literals are X -> P, P -> P2 := code(pi (pi i)); for the
-`r` head X -> R, P -> C := code(pi (rho i)); the target's own answer slot R is noise. K is shared by all tokens.
-Note the trained heads really do read -X from the target: that is how they erase the old pointer.
+A head's role is p (target `j* = pi i`), r (`j* = rho i`) or junk (only bounded). For p and r,
+`score(i,j*) - score(i,j) >= g * hamming(j, j*) - N0`; literals shared by all items (1, K) cancel. The n <= 2^B names are
+distinct, so the weight off the target is at most `exp(N0) * ((1+exp(-g))^B - 1)`. The head's output is its value
+form at the target, whose literals are again literals of `i`: p maps X, P, R to P, P2, C and r maps them to
+R, C, S, with P2, C, S the names of `pi pi i`, `pi rho i = rho pi i`, `rho rho i`. The errors of the target's
+coordinates become separate variables per head.
 
 ## MLP
-After attention each coordinate is an affine form in the literals X,P,R,P2,C,K plus a radius. For each output coordinate
-collect the literals that touch the hidden units feeding it; enumerate their signs (small literals may
-be moved into the radius), propagate intervals through hardtanh, and check containment in S_{s+1}, where
-X'=X, P'=P2, R' = if K 0 then C else R, K' j = K (j+1).
-Correctness of the discrete step: pi' = pi*pi, rho' = pi^(bit t of k) * rho, all powers of one sigma, so they commute.
+Inputs of the hidden units are linear forms again. For every output coordinate the witness names a few literals; all
+their signs are enumerated. Units that hardly move count as noise, units that stay in the linear part are added as
+linear forms once and for all, the rest get a linear lower and upper bound of the clamp per sign pattern.
+The result must lie in the next table, whose literals are X' = X, P' = P2, R' = (if K 0 then C else R),
+K' j = K (j+1), K' (K-1) = -1.
 
 ## Readout
-After T = K loops `rho = sigma^k`. Row b of WU gives a value whose sign is R b with positive margin, so the logit gap
-to any j is a sum of positive margins over differing bits, and at least one bit differs.
+Row b of WU gives a value whose sign is R b, so every wrong candidate loses a positive amount per differing bit.
