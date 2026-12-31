@@ -93,7 +93,7 @@ struct Absorb {
     auto split = [&](const vector<double>& f, size_t cap, vector<int>& a, vector<int>& r) { vector<pair<double, int>> v; for (int c = 0; c < D; c++) if (cls[c] == 1 && f[c] > 0) v.push_back({-f[c], c}); std::sort(v.begin(), v.end()); for (auto& q : v) (a.size() < cap ? a : r).push_back(q.second); };
     split(infl, ni > 1 ? 2 : 3, kx, kxrest); split(winf, 5, kw, kwrest);
     for (int c = 3 * B0; c < 3 * B0 + N.K; c++) { kc.emplace_back(); KC& q = kc.back(); q.c = c; q.k.build(N, {{{c, 1.0}}}, cls); vector<double> f(D, 0); f[c] = 1e3; for (int a = 0; a < q.k.ni; a++) for (auto& t : q.k.Ain[a]) f[q.k.inC[a]] += std::fabs(t.second); split(f, 6, q.kr, q.rest); q.tab.assign(1u << q.kr.size(), 2); }
-    ne = mode == 0 ? 1 : mode == 3 ? n * n : n; nL = ni * n * n * ne; if ((size_t)nL * (1u << kx.size()) * n * n > 60000000) { why = "too many labels"; return; }
+    ne = mode == 0 ? 1 : mode == 3 ? n * n : n; nL = ni * n * n * ne; if ((size_t)nL * (1u << kx.size()) * n * n > (mode ? 3000000 : 60000000)) { why = "too many labels"; return; }
     B.assign((size_t)nL * ns, none()); CK.assign(2 * N.K, none());
     for (int k = 0; k < N.K; k++) { CK[2 * k] = {1, -1}; CK[2 * k + 1] = {-1, 1}; }
     for (int i = 0; i < n; i++) for (int p = 0; p < n; p++) { int L = start(i, p); auto z = initial(i, p); for (size_t q = 0; q < ns; q++) B[L * ns + q] = hull(B[L * ns + q], z[q]); }
