@@ -16,6 +16,8 @@ PILOT_LIST = "38_api-batch/11_batches/2026-11-11_docaudit-pilot2-living/shared/f
 @pytest.fixture(autouse=True)
 def _redirect_ledger(tmp_path, monkeypatch):
     monkeypatch.setattr(common, "LEDGER_PATH", tmp_path / "ledger.jsonl")
+    for k in ("CLAUDECODE", "CLAUDE_CODE_SESSION_ID"):       # the user-only `approve` is exercised as the user would
+        monkeypatch.delenv(k, raising=False)
 
 
 class _Res:
@@ -437,6 +439,7 @@ def _no_network_tail(monkeypatch):
 @pytest.mark.parametrize("tamper", ["spec", "deny", "kickoff_scan", "file"])
 def test_start_halts_before_any_egress(tmp_path, monkeypatch, _no_network_tail, tamper):
     rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
+    _approve(rd)                                                       # approved first; then the run dir is tampered with
     if tamper == "spec":                                               # title / budget cap come from spec.yaml
         (rd / "spec.yaml").write_text((rd / "spec.yaml").read_text().replace('"budget_usd": 1', '"budget_usd": 4000'))
     elif tamper == "deny":
@@ -456,7 +459,7 @@ def test_start_halts_before_any_egress(tmp_path, monkeypatch, _no_network_tail, 
         (rd / "corpus.json").write_text(json.dumps(c))
     client, ev = _start_client()
     with pytest.raises(Exception):
-        run.start(client, rd, AUTH)
+        run.start(client, rd)
     assert client.files.sent == [] and client.beta.sessions.created == [] and ev.attempts == []
     assert not (rd / "session.json").exists()
 
@@ -464,13 +467,112 @@ def test_start_halts_before_any_egress(tmp_path, monkeypatch, _no_network_tail, 
 AUTH = "unit test: user approval quoted here, 2026-01-01"
 
 
-@pytest.mark.parametrize("auth", [None, "", "   ", "ok"])
-def test_start_needs_a_quoted_authorization(tmp_path, _no_network_tail, auth):
+def _approve(rd, usd=None, **kw):
+    """The user's own `approve` (the autouse fixture clears the session markers, as in the user's terminal)."""
+    import yaml
+    spec = yaml.safe_load((Path(rd) / "spec.yaml").read_text())
+    return run.approve(rd, spec["budget_usd"] if usd is None else usd, AUTH, **kw)
+
+
+def _go(client, rd):
+    _approve(rd)
+    return run.start(client, rd)
+
+
+def _no_egress(client):
+    assert client.files.sent == [] and client.beta.sessions.created == []
+
+
+def test_start_needs_a_user_approval_row(tmp_path, _no_network_tail):
     rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
     client, ev = _start_client()
+    with pytest.raises(common.Halt, match="no unused user approval"):
+        run.start(client, rd)                                          # any agent-written string is no approval now
+    _no_egress(client)
+    assert not common.LEDGER_PATH.exists()
+
+
+@pytest.mark.parametrize("basis", [None, "", "   ", "ok"])
+def test_approve_needs_a_quoted_basis(tmp_path, basis):
+    rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
     with pytest.raises(common.Halt):
-        run.start(client, rd, auth)
-    assert client.files.sent == [] and client.beta.sessions.created == [] and not common.LEDGER_PATH.exists()
+        run.approve(rd, 1, basis)
+    assert not common.LEDGER_PATH.exists()
+
+
+@pytest.mark.parametrize("marker", ["CLAUDECODE", "CLAUDE_CODE_SESSION_ID"])
+def test_approve_and_budget_refused_inside_a_session(tmp_path, monkeypatch, _no_network_tail, marker):
+    rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
+    monkeypatch.setenv(marker, "1")
+    with pytest.raises(common.Halt, match="Claude Code session"):
+        run.approve(rd, 1, AUTH)
+    with pytest.raises(common.Halt, match="Claude Code session"):
+        run.set_budget(types.SimpleNamespace(), rd, 2)                 # refused before the client is touched
+    assert not common.LEDGER_PATH.exists()
+
+
+def test_approval_is_bound_to_amount_corpus_and_single_use(tmp_path, _no_network_tail):
+    rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
+    with pytest.raises(common.Halt, match="spec's budget_usd"):
+        _approve(rd, usd=2)                                            # not the spec's cap
+    with pytest.raises(common.Halt, match="ceiling|amount must be"):
+        _approve(rd, usd=run.MAX_BUDGET_USD + 1, raise_cap=True)
+    _approve(rd)
+    c = json.loads((rd / "corpus.json").read_text()); c["note"] = "re-prepared with another corpus"
+    (rd / "corpus.json").write_text(json.dumps(c))                     # corpus.json hash changed: approval no longer matches
+    client, ev = _start_client()
+    with pytest.raises(common.Halt, match="no unused user approval"):
+        run.start(client, rd)
+    _no_egress(client)
+
+
+def test_approval_consumed_by_one_session(tmp_path, _no_network_tail):
+    rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
+    _approve(rd)
+    client, ev = _start_client()
+    assert run.start(client, rd) == 0
+    rows = [json.loads(x) for x in common.LEDGER_PATH.read_text().splitlines()]
+    (au,) = [r for r in rows if r["event"] == "authorized"]
+    (sc,) = [r for r in rows if r["event"] == "session_created"]
+    assert sc["approval_id"] == au["approval_id"] and au["corpus_sha256"] and au["basis"] == AUTH
+    (rd / "session.json").unlink()                                     # a second start would need a new approval
+    with pytest.raises(common.Halt, match="no unused user approval"):
+        run.start(client, rd)
+
+
+def test_budget_needs_a_matching_unused_raise_approval_and_a_ceiling(tmp_path, _no_network_tail):
+    rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
+    (rd / "session.json").write_text(json.dumps({"id": "sesn_unit"}))
+    calls = []
+    sess = types.SimpleNamespace(update=lambda sid, **k: calls.append((sid, k)) or types.SimpleNamespace(status="running", to_dict=lambda: {}))
+    client = types.SimpleNamespace(beta=types.SimpleNamespace(sessions=sess))
+    with pytest.raises(common.Halt, match="no unused user approval"):
+        run.set_budget(client, rd, 5)                                  # no approval at all
+    with pytest.raises(common.Halt, match="amount must be"):
+        run.set_budget(client, rd, run.MAX_BUDGET_USD + 1)             # over the ceiling, whatever was approved
+    _approve(rd, usd=5, raise_cap=True)
+    with pytest.raises(common.Halt, match="no unused user approval"):
+        run.set_budget(client, rd, 6)                                  # a different amount than approved
+    assert calls == []
+    run.set_budget(client, rd, 5)
+    assert len(calls) == 1 and calls[0][1]["budget"]["max_list_cost"]["amount"] == "500"
+    with pytest.raises(common.Halt, match="no unused user approval"):
+        run.set_budget(client, rd, 5)                                  # consumed
+    assert len(calls) == 1
+
+
+def test_spec_budget_over_ceiling_refused(tmp_path):
+    with pytest.raises(common.Halt, match="ceiling"):
+        run.prepare(_spec(tmp_path, budget_usd=run.MAX_BUDGET_USD + 1), runs_dir=tmp_path / "runs", today="2026-01-01")
+
+
+def test_watch_refuses_to_send_a_kickoff_to_a_session_start_did_not_create(tmp_path, _no_network_tail):
+    rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
+    (rd / "session.json").write_text(json.dumps({"id": "sesn_unit"}))
+    client, ev = _start_client()
+    with pytest.raises(common.Halt, match="session_created"):
+        run.watch(client, rd)
+    assert ev.attempts == []
 
 
 def test_start_ok_path_sends_pinned_values(tmp_path, _no_network_tail):
@@ -478,7 +580,8 @@ def test_start_ok_path_sends_pinned_values(tmp_path, _no_network_tail):
     corpus = json.loads((rd / "corpus.json").read_text())
     assert len(corpus["spec_sha256"]) == 64
     client, ev = _start_client()
-    assert run.start(client, rd, AUTH) == 0
+    _approve(rd)
+    assert run.start(client, rd) == 0
     rows = [json.loads(x) for x in common.LEDGER_PATH.read_text().splitlines()]
     assert [r["basis"] for r in rows if r["event"] == "authorized"] == [AUTH]   # the run's own approval, not a constant
     (p,) = client.beta.sessions.created
@@ -487,7 +590,7 @@ def test_start_ok_path_sends_pinned_values(tmp_path, _no_network_tail):
     assert len(p["resources"]) == corpus["n_files"] + 2 == len(client.files.sent)
     assert [e["content"][0]["text"] for e in ev.sends if e["type"] == "user.message"] == [(rd / "kickoff.md").read_text()]
     with pytest.raises(common.Halt):
-        run.start(client, rd, AUTH)                                    # one session per run dir
+        run.start(client, rd)                                          # one session per run dir
 
 
 def test_collect_labels_threads_without_lock(tmp_path, monkeypatch):
@@ -511,11 +614,13 @@ def test_collect_labels_threads_without_lock(tmp_path, monkeypatch):
 def test_watch_sends_a_never_sent_kickoff_once(tmp_path, _no_network_tail):
     rd = run.prepare(_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
     (rd / "session.json").write_text(json.dumps({"id": "sesn_unit"}))
+    common.ledger("session_created", run=run.rel_run(rd), session_id="sesn_unit")
     client, ev = _start_client()
     assert run.watch(client, rd) == 0
     assert ev.attempts == ["user.message"] and (rd / "kickoff_sent").exists()
     rd2 = run.prepare(_spec(tmp_path, name="unit-prepare-two"), runs_dir=tmp_path / "runs", today="2026-01-01")
     (rd2 / "session.json").write_text(json.dumps({"id": "sesn_unit"}))
+    common.ledger("session_created", run=run.rel_run(rd2), session_id="sesn_unit")
     client2, ev2 = _start_client()
     ev2.history = [{"type": "user.message", "id": "u0"},           # the send landed; only the marker was lost
                    {"type": "session.status_idle", "stop_reason": {"type": "end_turn"}, "id": "i0"}]
@@ -750,7 +855,7 @@ def test_start_inline_syncs_workers_then_lead(tmp_path, _ws_lock):
     rd = run.prepare(_inline_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
     ws = (rd / "worker_system.md").read_text()
     sha = json.loads((rd / "corpus.json").read_text())["worker_system_sha256"]
-    assert run.start(c, rd, AUTH) == 0
+    assert _go(c, rd) == 0
     lock = json.loads(_ws_lock.read_text())["agents"]
     d = load_agent_defs()
     for k in ("trm-reader", "trm-checker"):
@@ -771,34 +876,36 @@ def test_start_inline_syncs_workers_then_lead(tmp_path, _ws_lock):
     # a second run with the same shared text reuses those versions (one cached prefix across runs, no new versions)
     rd2 = run.prepare(_inline_spec(tmp_path, name="unit-inline-two"), runs_dir=tmp_path / "runs", today="2026-01-01")
     c.beta.sessions.created.clear()
-    assert run.start(c, rd2, AUTH) == 0 and len(c.beta.agents.calls) == 6
+    assert _go(c, rd2) == 0 and len(c.beta.agents.calls) == 6
     assert c.beta.sessions.created[0]["agent"]["version"] == 2
 
 
 def test_start_plain_refuses_workers_left_with_shared_text(tmp_path, _ws_lock):
     c, _ = _ws_client()
     sync.sync(c, lock_path=_ws_lock, log=lambda *_: None)
-    assert run.start(c, run.prepare(_inline_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01"), AUTH) == 0
+    assert _go(c, run.prepare(_inline_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")) == 0
     rd = run.prepare(_spec(tmp_path, name="unit-plain-after"), runs_dir=tmp_path / "runs", today="2026-01-01")
     n_up, n_calls, n_ses = len(c.files.sent), len(c.beta.agents.calls), len(c.beta.sessions.created)
+    _approve(rd)
     with pytest.raises(common.Halt, match="tools.api_agents.sync"):
-        run.start(c, rd, AUTH)
+        run.start(c, rd)
     assert (len(c.files.sent), len(c.beta.agents.calls), len(c.beta.sessions.created)) == (n_up, n_calls, n_ses)
     sync.sync(c, lock_path=_ws_lock, log=lambda *_: None)                # back to plain prompts, lead re-pins
     lock = json.loads(_ws_lock.read_text())["agents"]
     assert not any("worker_system_sha256" in v for v in lock.values())
     assert c.beta.agents.items[lock["trm-reader"]["id"]].p["system"] == load_agent_defs()["trm-reader"]["system"]
-    assert run.start(c, rd, AUTH) == 0
+    assert _go(c, rd) == 0
 
 
 def test_start_inline_halts_before_egress_on_tampered_worker_system(tmp_path, _ws_lock):
     c, ev = _ws_client()
     sync.sync(c, lock_path=_ws_lock, log=lambda *_: None)
     rd = run.prepare(_inline_spec(tmp_path), runs_dir=tmp_path / "runs", today="2026-01-01")
+    _approve(rd)
     (rd / "worker_system.md").write_text((rd / "worker_system.md").read_text() + "extra\n")
     n_calls = len(c.beta.agents.calls)
     with pytest.raises(common.Halt):
-        run.start(c, rd, AUTH)
+        run.start(c, rd)
     assert len(c.beta.agents.calls) == n_calls and c.files.sent == [] and c.beta.sessions.created == []
     assert ev.attempts == [] and not (rd / "session.json").exists()
 

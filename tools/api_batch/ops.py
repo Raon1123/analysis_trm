@@ -60,6 +60,21 @@ def _replan_guard(bd: Path, ledger: Ledger) -> None:
                    "of the collected batch is kept.")
 
 
+# B3: output_schema / probe schema files are read only from these directories (the second is the hash-witnessed SIZ set).
+_SCHEMA_DIRS = (PKG_DIR / "schemas",
+                REPO_ROOT / "lab/23_reports/11_lab-reports/2026-10-30_state-iter-z-synthesis/S23_templates/schemas")
+
+
+def _schema_path(name) -> Path:
+    s = str(name)
+    p = (REPO_ROOT / s) if "/" in s else (PKG_DIR / "schemas" / f"{s}.json")
+    p = p.resolve()
+    if p.suffix != ".json" or not any(d.resolve() in p.parents for d in _SCHEMA_DIRS):
+        raise Refused(f"schema {s!r} is outside the registered schema directories "
+                      f"({', '.join(str(d.relative_to(REPO_ROOT)) for d in _SCHEMA_DIRS)})")
+    return p
+
+
 def plan(batch_dir: Path, builder: PackBuilder, ledger: Ledger) -> dict:
     bd = Path(batch_dir)
     _replan_guard(bd, ledger)
@@ -80,8 +95,10 @@ def plan(batch_dir: Path, builder: PackBuilder, ledger: Ledger) -> dict:
     def schema_of(name):
         if not name:
             return None
-        sch = json.loads((REPO_ROOT / name).read_text(encoding="utf-8")) if "/" in str(name) else \
-            json.loads((PKG_DIR / "schemas" / f"{name}.json").read_text(encoding="utf-8"))
+        path = _schema_path(name)
+        sch = json.loads(path.read_text(encoding="utf-8"))
+        # B3: schema text goes into the request body, so it is scanned like any other verify-only input
+        scanned.append(builder.build_verify_only("spec_text", f"schema:{path.name}", canon_json(sch)))
         schema_shas.add(sha256_text(canon_json(sch)))
         return sch
 
@@ -485,9 +502,45 @@ def _approved(ledger: Ledger, key: str, worst: float, factor: float = 1.0, *, fr
 
 
 # ------------------------------------------------------------------------------------- submit
-def submit(batch_dir: Path, ledger: Ledger, client, *, recover: bool = False) -> dict:
+def _rescan_before_send(bd: Path, d: dict, rows: list[dict], builder: PackBuilder) -> None:
+    """B2: deny sources may have grown (or the manifest been hand-written) since plan. Re-apply them to everything
+    that is about to leave the machine: the deny-source hash, every text leaf of every request (L3b + L4), and the
+    recorded source paths of the Packs (path globs / names)."""
+    if builder.deny.sha256 != d.get("deny_sha256"):
+        raise Refused("deny sources changed since plan (deny_sha256 differs): re-plan before sending")
+    for r in rows:
+        for i, t in enumerate(_str_leaves(r["params"])):
+            label = f"{r['custom_id']}-leaf{i}"
+            try:
+                builder._l3b(label, t)
+                builder._l4(label, t, cap=False)
+            except Halt as e:
+                raise Refused(f"send refused: {e}")
+    pm = Path(bd) / "pack" / "pack_manifest.json"
+    if pm.is_file():
+        for e in json.loads(pm.read_text(encoding="utf-8")):
+            for src in e.get("sources") or []:
+                path = src.get("path", "") if isinstance(src, dict) else str(src)
+                if builder.deny.path_hit(path) or builder.deny.matcher.matches(path):
+                    raise Refused(f"send refused: source {path!r} now matches the deny source (added after plan)")
+
+
+def _str_leaves(o, _key=None):
+    if isinstance(o, str):
+        if _key != "data":                    # base64 image bytes (checked by the Pack seal, not by text match)
+            yield o
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            yield from _str_leaves(v, k)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _str_leaves(v)
+
+
+def submit(batch_dir: Path, ledger: Ledger, client, *, builder: PackBuilder, recover: bool = False) -> dict:
     d = _load_plan(batch_dir)
     key = d["manifest_sha256"]
+    _rescan_before_send(batch_dir, d, M.load_manifest(Path(batch_dir) / "manifest.jsonl")[0], builder)
     _approved(ledger, key, d["est_usd_hard_worst"], lane="batch")
     _limits_ok(ledger, d["est_usd_hard_worst"], now(), include_self=True)
     prior = [r for r in ledger.rows() if r.get("manifest_sha256") == key and r["event"] in ("submitting", "submitted")]
@@ -781,9 +834,10 @@ def doclint_sync(results: Path, prereg: Path, builder: PackBuilder, ledger: Ledg
     return {**out, "rc": rc, "exposure_incident": mismatch}
 
 
-def probe_sync(batch_dir: Path, ledger: Ledger, client, ids: list[str] | None = None) -> list[dict]:
+def probe_sync(batch_dir: Path, ledger: Ledger, client, ids: list[str] | None = None, *, builder: PackBuilder) -> list[dict]:
     d = _load_plan(batch_dir)
     key = d["manifest_sha256"]
+    _rescan_before_send(batch_dir, d, M.load_manifest(Path(batch_dir) / "manifest.jsonl")[0], builder)
     appr = _approved(ledger, key, d["est_usd_hard_worst"], factor=2.0, fresh=True, lane="sync")      # standard price = 2x batch
     rows, _ = M.load_manifest(Path(batch_dir) / "manifest.jsonl")
     out = []

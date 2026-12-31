@@ -1,0 +1,9 @@
+A small (~6.8M-parameter) weight-tied recursive Transformer family is evaluated on two algorithmic reasoning tasks: n=10 permutation powers (sigma^k over hard composition band K_F = {5, 6, 7}, with order filter ord(sigma) > k) and Sudoku-Extreme (EXP-028, 15 seeds per model).
+
+Models compared under shared layer applications per supervision step (C = 42, twenty-one calls of a 2-layer shared block), shared gradient depth (G = 14, backpropagation through the final 7 calls after C_nograd = 28 gradient-free warmup layers), and one shared training recipe:
+- TRM: two carried latent states (z_H, z_L) on three 6+1 cycles (18 calls receive input x; 3 H-update calls do not).
+- TRM-1z: retrained single-state in-architecture ablation that deletes z_H while keeping the parent codebase configuration (H: 8x64 heads, P: prefix length 16, S: periodic omission of input x on calls 7, 14, 21).
+- LT-g7: separately designed single-state looped Transformer (12x42 heads, prefix length 1, input x injected on all 21 calls).
+- Additional exploratory variants on sigma^k (h = 1): Untied 14-Layer stack (C=14, G=14), LT-noinj (C=42, G=42, x on call 1 only), and LT-full (C=42, G=42, x on all 21 calls).
+
+Signed estimands: in-architecture credit Gamma_in = R_TRM - R_TRM-1z, standalone advantage Gamma_x = R_TRM - R_LT-g7, with bookkeeping identity Gamma_in - Gamma_x = R_LT-g7 - R_TRM-1z. Maximum supervision steps h is 1 (no deep supervision) or 16 (adaptive halting). On sigma^k, a run "reaches" if held-out exactness >= 0.9 at any evaluation within budget. Training trajectories decompose into four operational phases: Phase I (fit, train >= 0.95), Phase II (memorization plateau), Phase III (abrupt transition), and Phase IV (post-reach retention vs. collapse). Confirmatory permutation-power cohorts remain withheld pending unblinding; Sudoku-Extreme (EXP-028) is judged.

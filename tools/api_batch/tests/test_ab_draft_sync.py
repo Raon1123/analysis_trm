@@ -10,6 +10,11 @@ from tools.api_batch.fake_client import FakeApiError, FakeClient
 from tools.api_batch.ledger import Ledger
 from tools.api_batch.pack import PackBuilder
 
+
+def _cli_main(*a, **k):
+    return cli.main(*a, _test_overrides=True, **k)   # --deny-file/--lab-root are tests-only (B1)
+
+
 SPEC = """name: draft-test
 model: claude-sonnet-5-5
 effort: medium
@@ -326,27 +331,27 @@ def test_spec_rejects_unknown_keys_and_bad_section_ids(env):
 # ------------------------------------------------------------------------------------- cli
 def test_cli_plan_user_approve_run(env, monkeypatch, capsys):
     argv = ["--batch-root", str(env.root), "--lab-root", str(env.lab), *sum((["--deny-file", str(f)] for f in env.deny_files), [])]
-    assert cli.main([*argv, "draft-sync", "plan", str(env.pd / "spec.yaml")]) == 0
+    assert _cli_main([*argv, "draft-sync", "plan", str(env.pd / "spec.yaml")]) == 0
     out = capsys.readouterr().out
     usd = out.split("--usd ")[1].split()[0]                                     # the printed command must be approvable
     worst = json.loads((env.pd / "plan.json").read_text())["est_usd_hard_worst"]
     for k in common.SESSION_MARKERS:
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("CLAUDECODE", "1")
-    assert cli.main([*argv, "approve", str(env.pd), "--usd", "1"]) == 3          # session guard kept
+    assert _cli_main([*argv, "approve", str(env.pd), "--usd", "1"]) == 3          # session guard kept
     assert env.led.rows("approved") == []
     monkeypatch.delenv("CLAUDECODE")
-    assert cli.main([*argv, "approve", str(env.pd), "--usd", "1", "--for-probe-sync"]) == 3
-    assert cli.main([*argv, "approve", str(env.pd), "--usd", usd]) == 0
+    assert _cli_main([*argv, "approve", str(env.pd), "--usd", "1", "--for-probe-sync"]) == 3
+    assert _cli_main([*argv, "approve", str(env.pd), "--usd", usd]) == 0
     a = env.led.last("approved")
     assert a["lane"] == "sync" and a["est_usd_hard_worst"] == pytest.approx(worst)  # from plan.json, not typed
     ops.selftest(env.led, runner=lambda: 0)
     fake = FakeClient()
-    assert cli.main([*argv, "draft-sync", "run", str(env.pd)], client=fake) == 0 and len(fake.sync_sent) == 2
-    assert cli.main([*argv, "draft-sync", "run", str(env.pd)], client=fake) == 0   # all done: nothing to do
+    assert _cli_main([*argv, "draft-sync", "run", str(env.pd)], client=fake) == 0 and len(fake.sync_sent) == 2
+    assert _cli_main([*argv, "draft-sync", "run", str(env.pd)], client=fake) == 0   # all done: nothing to do
     assert "nothing to do" in capsys.readouterr().out and len(fake.sync_sent) == 2
     n_rows, committed = len(env.led.rows()), env.led.committed_usd()
-    assert cli.main([*argv, "approve", str(env.pd), "--usd", usd]) == 3            # approve of an all-done plan refused
+    assert _cli_main([*argv, "approve", str(env.pd), "--usd", usd]) == 3            # approve of an all-done plan refused
     assert len(env.led.rows()) == n_rows and env.led.committed_usd() == pytest.approx(committed)
 
 
@@ -542,7 +547,7 @@ def test_non_success_stop_is_rc4_pending_and_cli_exit_5(env, stop, capsys):
     assert f"result_status: {stop}" in (env.pd / "out" / "intro.md").read_text(encoding="utf-8")
     _approve(env)
     argv = ["--batch-root", str(env.root), "--lab-root", str(env.lab), *sum((["--deny-file", str(f)] for f in env.deny_files), [])]
-    assert cli.main([*argv, "draft-sync", "run", str(env.pd)], client=ScriptedClient(stop_reason=stop)) == 5
+    assert _cli_main([*argv, "draft-sync", "run", str(env.pd)], client=ScriptedClient(stop_reason=stop)) == 5
 
 
 def test_last_section_overspend_halts_after_send(env):

@@ -178,3 +178,53 @@ def test_json_write_failure_is_usage_error(tmp_path):
     _write_split(tmp_path, 2, "train", pool[:5])
     _write_split(tmp_path, 2, "test", pool[5:])
     assert audit_mod.main([str(tmp_path), "--json", str(tmp_path / "no" / "dir" / "r.json")]) == 3
+
+
+def test_integrity_errors_printed_before_json_write_failure(tmp_path, capsys):
+    # A label mismatch gives an integrity error; the unwritable --json path (nonexistent
+    # parent dir) still returns 3, but the error list must reach stderr first and
+    # stdout must be the same as without --json.
+    rng = np.random.default_rng(5)
+    pool = _perms_with_order_gt(2, 10, rng)
+    bad = audit_mod.power(pool[:5], 2).copy()
+    bad[0] = bad[0][::-1]
+    _write_split(tmp_path, 2, "train", pool[:5], labels=bad)
+    _write_split(tmp_path, 2, "test", pool[5:])
+
+    assert audit_mod.main([str(tmp_path)]) == 1
+    ref = capsys.readouterr()
+    assert "INTEGRITY ERRORS:" in ref.err
+
+    rc = audit_mod.main([str(tmp_path), "--json", str(tmp_path / "no" / "dir" / "r.json")])
+    got = capsys.readouterr()
+    assert rc == 3
+    assert got.out == ref.out
+    assert "INTEGRITY ERRORS:" in got.err
+    assert "cannot write --json" in got.err
+    assert got.err.index("INTEGRITY ERRORS:") < got.err.index("cannot write --json")
+    errs = audit_mod.audit(tmp_path, [2])["integrity_errors"]
+    assert errs
+    for e in errs:
+        assert f"  {e}" in got.err
+
+
+def test_train_train_only_cross_k_overlap_pins_current_behaviour(tmp_path):
+    # Pins today's behaviour; it does not decide whether train∩train overlap should
+    # count as a cross-k violation. Fixture: k=2 and k=3 share 5 train permutations,
+    # while every train∩test and test∩test pair across k is empty.
+    rng = np.random.default_rng(6)
+    pool = _perms_with_order_gt(3, 25, rng)
+    shared = pool[:5]
+    _write_split(tmp_path, 2, "train", np.concatenate([shared, pool[5:10]]))
+    _write_split(tmp_path, 2, "test", pool[10:15])
+    _write_split(tmp_path, 3, "train", np.concatenate([shared, pool[15:20]]))
+    _write_split(tmp_path, 3, "test", pool[20:25])
+    rep = audit_mod.audit(tmp_path, [2, 3])
+    assert rep["integrity_errors"] == []
+    assert all(c["train_test_overlap"] == 0 for c in rep["cross_k"])
+    assert all(c["test_test_overlap"] == 0 for c in rep["cross_k_test_test"])
+    tt = sum(c["train_train_overlap"] for c in rep["cross_k_train_train"])
+    assert tt == 5
+    assert rep["cross_k_overlap_total"] == tt
+    assert audit_mod.main([str(tmp_path)]) == 0
+    assert audit_mod.main([str(tmp_path), "--fail-on-cross-k"]) == 2
