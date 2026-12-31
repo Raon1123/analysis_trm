@@ -25,7 +25,7 @@ esac
 QUEUE_DIR="${QUEUE_DIR:-scripts/queue}"
 PREFIX="${PREFIX:-0799}"
 ARMS="${ARMS:-g7 trm}"
-POSITIONS="${POSITIONS:-learned}"            # "learned rope" adds the matched control
+POSITIONS="${POSITIONS:-learned rope}"       # rope is the matched control; "learned" alone gives 20 jobs
 KS="${KS:-5 6}"
 SEEDS="${SEEDS:-201 202 203 204 205}"
 EPOCHS="${EPOCHS:-5000}"
