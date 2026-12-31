@@ -1,12 +1,13 @@
 // Independent rigorous checker for the looping permutation-power transformer.  Semantics: ../SPEC.md only.
-// See interval.hpp for the arithmetic, net.hpp for the MLP step.  Three evaluators:
+// See interval.hpp for the arithmetic, net.hpp for the MLP step.  Four evaluators:
 //   Plain : no shortcuts (full softmax over all j, raw WQ/WK/WV/WO, every coordinate, every item).
+//   Absorb: small n, one absorbing box per discrete label, proved invariant once; every run is then a table lookup (absorb.hpp).
 //   Memo  : small n, tables of rigorously computed one-loop transitions between interval boxes.
 //   Big   : large n, softmax tail bounded by a product over code bits.
 // Usage (build with ./build.sh OUT):
-//   OUT check10 NET --threads 4 [--shard s --shards S] [--large m] [--n 10] [--engine memo|plain] [--grid 40]
+//   OUT check10 NET --threads 4 [--shard s --shards S] [--large m] [--n 10] [--engine absorb|memo|plain] [--grid 40]
 //   OUT checkfile NET --file CASES --threads 4 [--engine auto|plain|big] [--dump F]       (CASES from gencases.py)
-//   OUT crosscheck NET --samples 200                                                    (all three evaluators against each other)
+//   OUT crosscheck NET --samples 200                                                    (all evaluators against each other)
 // Exit status 0 = everything PASS, 1 = something proved WRONG, 2 = something UNDECIDED (or nothing tested), 8/9 = error.
 // check10 coverage: small_pairs must total 39020911 over all shards for n=10 (sum of the orders of all permutations);
 // rank_hash summed mod 2^64 over the shards must be 11b188df3eaf0a18.
@@ -243,6 +244,8 @@ struct Memo {
     size_t p = verd.size(); for (int t = 0; t < n; t++) verd.push_back(verdict(o, n, t)); Vt.put(key, p); return &verd[p]; }
 };
 
+#include "absorb.hpp"
+
 // ------------------------------------------------------------------ Big
 /* Softmax tail for large n without assuming the net is right.
    Score identity (exact integers): s_ij = sum_c g_c x_j[c], g_c = sum_c' G[c][c'] x_i[c'].  Register coordinates are equal for all j and
@@ -254,9 +257,9 @@ struct Memo {
      sum_{j != j*} a_j <= sum_{j != j*} e^{s_j - s_{j*}} <= e^W ( prod_{b < bitlen(n-1)} (1 + e^{U_b}) - 1 ) =: eps  (sum over a superset of 0..n-1).
    Then sum_j a_j x_j in x_{j*} + [0,min(1,eps)] (Hull - x_{j*}), Hull = coordinate-wise hull over all j, also from a full pass. */
 struct Big {
-  const Net& N; const Structure& S; int th; Kernel kn, kr; vector<vector<int>> kc; vector<int> vc, vpos; vector<char> isR;
+  const Net& N; const Structure& S; int th; Kernel kn, kr; vector<Kernel> kt; vector<vector<int>> kc; vector<int> vc, vpos; vector<char> isR;
   vector<B8> X; vector<B8> xr; size_t n = 0, nn = 0; bool bad = false; double worst = 0; long ge_n = 0;
-  Big(const Net& N, const Structure& S, int th) : N(N), S(S), th(th) { kn.build(N, S.Nl); kr.build(N, S.Rl); nn = S.Nl.size(); vpos.assign(N.D, -1);
+  Big(const Net& N, const Structure& S, int th) : N(N), S(S), th(th) { kn.build(N, S.Nl); kr.build(N, S.Rl); kt.assign(th, kn); nn = S.Nl.size(); vpos.assign(N.D, -1);
     for (int h = 0; h < N.H; h++) { kc.push_back({}); for (int c = 0; c < N.D; c++) if (!N.G[h][c].empty() && !S.R[c]) kc[h].push_back(c); }
     for (int h = 0; h < N.H; h++) for (int c = 0; c < N.D; c++) for (auto& t : N.OV[h][c]) if (!S.R[t.first] && vpos[t.first] < 0) { vpos[t.first] = vc.size(); vc.push_back(t.first); } }
   template <class F> void par(size_t cnt, F f) { std::atomic<size_t> nx{0}; const size_t ch = 1024; vector<std::thread> w; std::mutex mu;
@@ -285,7 +288,7 @@ struct Big {
         for (int z = 0; z < 2; z++) if (g.h[z] == -INF) g.n[z] = g.n[1 - z], g.h[z] = g.h[1 - z];      // no j has this bit value: hull irrelevant
         dL[c] = sub(bx(g.n[1], g.h[1]), bx(g.n[0], g.h[0])); wid[c] = std::max(g.n[0] + g.h[0], g.n[1] + g.h[1]); }
       vector<double> wo(th, 0); vector<long> gn(th, 0);
-      par(nb, [&](int w, size_t a, size_t e) { static thread_local vector<B8> x, y, xn; x = xr; y = xr; xn.resize(N.D); B8 U0[32];
+      par(nb, [&](int w, size_t a, size_t e) { static thread_local vector<B8> x, y, xn; Kernel& kn = kt[w]; x = xr; y = xr; xn.resize(N.D); B8 U0[32];
         for (; a < e; a++) { B8* xb = &X[a * nn]; for (size_t q = 0; q < nn; q++) x[S.Nl[q]] = y[S.Nl[q]] = xb[q];
           for (int h = 0; h < N.H; h++) { v8 W = bc(0.0); for (int b = 0; b < bits; b++) U0[b] = pt(0.0);
             v8 zero = bc(0.0), one = bc(1.0);
@@ -323,35 +326,41 @@ static vector<u32> unrank(int n, u64 r) { vector<u64> f(n + 1, 1); for (int i = 
 static u64 order_of(const vector<u32>& s) { u64 L = 1; vector<char> z(s.size(), 0); for (size_t a = 0; a < s.size(); a++) if (!z[a]) { u64 c = 0; u32 x = a; while (!z[x]) { z[x] = 1; x = s[x]; c++; } u64 g = std::__gcd(L, c); L = L / g * c; } return L; }
 
 static int mode_check10(const Net& N, const Structure& S, Args& A) {
-  int n = A.num("--n", 10), th = A.num("--threads", 2), T = N.T, large = A.num("--large", 1); bool plain = A.get("--engine", "memo") == "plain"; u64 seed = A.num("--seed", 1);
+  int n = A.num("--n", 10), th = A.num("--threads", 2), T = N.T, large = A.num("--large", 1); string eng = A.get("--engine", "absorb"); bool plain = eng == "plain"; if (!plain && eng != "memo" && eng != "absorb") die("engine"); u64 seed = A.num("--seed", 1);
   u64 sh = A.num("--shard", 0), shs = A.num("--shards", 1), nf = 1; long maxesc = A.num("--max-escalate", 20000);
   if (n < 1 || n > 12 || n > (1L << std::min(N.B, 30)) || sh >= shs) die("check10 arguments"); for (int i = 2; i <= n; i++) nf *= i;
   u64 lo = (u64)((u128)nf * sh / shs), hi = (u64)((u128)nf * (sh + 1) / shs); if (A.a.count("--limit")) hi = std::min(hi, lo + A.num("--limit", 0));
-  if (N.K < 64 && large) die("large k needs K = 64; use --large 0");
-  std::atomic<u64> nx{lo}; std::mutex mu; u64 tot[10] = {0}; u64 oh = 0; std::atomic<long> esc{0}; double grid = std::ldexp(1.0, A.num("--grid", 40)); vector<double> hull = plain ? vector<double>() : Memo::pilot(N, S, n, T, grid); double t0 = now(); std::atomic<int> shown{0}; double lastp = t0;
-  auto work = [&] { require_upward(); Memo* M = plain ? nullptr : new Memo(N, S, n, T, hull, grid); Plain P(N); u64 c[10] = {0}, h = 0; const u64 CH = 256;
-    const int KS = 64; vector<vector<u32>> small(KS); vector<u32> vw0;
-    if (M) for (int a = 0; a < KS; a += 8) { u64 ks[8]; for (int l = 0; l < 8; l++) ks[l] = a + l; vector<u32> o[8][2]; M->registers(ks, o); for (int l = 0; l < 8; l++) small[a + l] = o[l][1]; if (!a) vw0 = o[0][0]; }
-    for (;;) { u64 a = nx.fetch_add(CH); if (a >= hi) break; u64 e = std::min(hi, a + CH); vector<u32> s0 = unrank(n, a);
+  std::atomic<u64> nx{lo}; std::mutex mu; u64 tot[10] = {0}; u64 oh = 0; std::atomic<long> esc{0}; const int KS = 64; if (N.K < 6) die("check10 needs K >= 6"); const u64 top = 1ULL << (N.K - 1), kmask = top | (top - 1);
+  Absorb* AB = eng == "absorb" ? Absorb::make(N, S, n, T, true) : nullptr; if (AB) { u64 sd = 4242; int cov = 0; const int Q = 400; vector<uint8_t> pt(T + 1); for (int a = 0; a < Q; a++) { vector<u32> p = unrank(n, smix(sd) % nf); u64 k = smix(sd) & kmask; if (a & 1) k %= order_of(p); auto tg = power(p, k); cov += AB->kpath(k, pt.data()) && AB->run(p.data(), pt.data(), tg.data()) < 2; }
+    printf("absorb covers %d of %d random runs\n", cov, Q); if (cov < Q * 95 / 100) { delete AB; AB = nullptr; } }                // only a choice of speed: uncovered runs go to Plain anyway
+  if (eng == "absorb" && !AB) { printf("absorb not applicable, using memo\n"); eng = "memo"; }
+  vector<vector<uint8_t>> spat(KS, vector<uint8_t>(T + 1)); vector<char> sok(KS, 0); if (AB) for (int k = 0; k < KS; k++) sok[k] = AB->kpath(k, spat[k].data()); size_t cap = A.num("--memo-cap", 300000);
+  double grid = std::ldexp(1.0, A.num("--grid", 40)); vector<double> hull = plain || AB ? vector<double>() : Memo::pilot(N, S, n, T, grid); double t0 = now(); std::atomic<int> shown{0}; double lastp = t0;
+  auto work = [&] { require_upward(); Memo* M = nullptr; Plain P(N); u64 c[10] = {0}, h = 0; const u64 CH = 256;
+    vector<vector<u32>> small(KS); vector<u32> vw0; vector<uint8_t> lpat(T + 1);
+    auto fresh = [&] { delete M; M = new Memo(N, S, n, T, hull, grid); for (int a = 0; a < KS; a += 8) { u64 ks[8]; for (int l = 0; l < 8; l++) ks[l] = a + l; vector<u32> o[8][2]; M->registers(ks, o); for (int l = 0; l < 8; l++) small[a + l] = o[l][1]; if (!a) vw0 = o[0][0]; } }; if (!plain && !AB) fresh();
+    for (;;) { u64 a = nx.fetch_add(CH); if (a >= hi) break; u64 e = std::min(hi, a + CH); if (M && M->st[0].ix.size() + M->st[1].ix.size() + M->Tr.cnt / 4 > cap) fresh();   // bounded memory: start again with empty tables
+      vector<u32> s0 = unrank(n, a);
       for (; a < e; a += 8) { int g = std::min<u64>(8, e - a); vector<u32> ps[8]; u64 L[8]; for (int q = 0; q < g; q++) { ps[q] = s0; L[q] = order_of(s0); std::next_permutation(s0.begin(), s0.end()); }
-        vector<vector<u32>> lv(8 * large); vector<u64> lk(8 * large, 1ULL << 63);
+        vector<vector<u32>> lv(8 * large); vector<u64> lk(8 * large, top);
         for (int m = 0; m < large; m++) { u64* ks = &lk[8 * m]; for (int q = 0; q < g; q++) { u64 sd = seed * 0x100000001b3ULL ^ (a + q) * 0x9e3779b97f4a7c15ULL ^ (u64)m << 56; u64 r = smix(sd) % L[q], b;
-              do { b = smix(sd) | 1ULL << 63; b = b - b % L[q] + r; } while (!(b >> 63)); ks[q] = b; }                           // uniform residue, k in [2^63,2^64)
+              do { b = (smix(sd) & kmask) | top; b = b - b % L[q] + r; } while (b < top || b > kmask); ks[q] = b; }                 // uniform residue, k in [2^(K-1),2^K)
           if (M) { vector<u32> o[8][2]; M->registers(ks, o); for (int l = 0; l < 8; l++) lv[8 * m + l].swap(o[l][1]); } }
         for (int q = 0; q < g; q++) { auto& s = ps[q]; c[0]++; { u64 z = a + q + 1; h += smix(z); }
           if (M) M->perm(s.data(), vw0);
           vector<vector<u32>> pw(L[q], vector<u32>(n)); for (int i = 0; i < n; i++) { u32 x = i; for (u64 r = 0; r < L[q]; r++) { pw[r][i] = x; x = s[x]; } if (x != (u32)i) die("order"); }
           for (u64 r = 0; r < L[q] + large; r++) { bool big = r >= L[q]; u64 k = big ? lk[8 * (r - L[q]) + q] : r; const u32* tg = pw[k % L[q]].data(); int v = 0;
-            if (M && L[q] > KS) die("order too large for the small-k table");
+            if (!plain && L[q] > KS) die("order too large for the small-k table");
+            if (AB) { bool g; const uint8_t* pt; if (big) { g = AB->kpath(k, lpat.data()); pt = lpat.data(); } else { g = sok[k]; pt = spat[k].data(); } v = g ? AB->run(s.data(), pt, tg) : 2; }
             if (M) { u32 fin[16]; const auto& vw = big ? lv[8 * (r - L[q]) + q] : small[k]; if (!M->run(s.data(), k, vw, fin)) v = 2; else for (int i = 0; i < n; i++) { int w = M->verdicts(M->A[T * 16 + i], fin[i], vw[T])[tg[i]]; v = v == 1 || w == 1 ? 1 : std::max(v, w); } }
-            if (!M || v == 2) { if (!M || esc.fetch_add(1) < maxesc) { if (M) c[5]++; P.run(s, k, T); v = 0; for (int i = 0; i < n; i++) { int w = P.judge(i, tg[i]); v = v == 1 || w == 1 ? 1 : std::max(v, w); } } }
+            if (plain || v == 2) { if (plain || esc.fetch_add(1) < maxesc) { if (!plain) c[5]++; P.run(s, k, T); v = 0; for (int i = 0; i < n; i++) { int w = P.judge(i, tg[i]); v = v == 1 || w == 1 ? 1 : std::max(v, w); } } }
             c[big ? 2 : 1]++; if (v == 1) c[3]++; if (v == 2) c[4]++;
             if (v && shown.fetch_add(1) < 5) { std::lock_guard<std::mutex> gg(mu); printf("%s: rank %llu k %llu sigma", v == 1 ? "WRONG" : "UNDECIDED", (unsigned long long)(a + q), (unsigned long long)k); for (u32 x : s) printf(" %u", x); printf("\n"); } } } }
       { std::lock_guard<std::mutex> gg(mu); if (now() - lastp > 60) { lastp = now(); fprintf(stderr, "progress %.2f%% %.0fs\n", 100.0 * (std::min(a, hi) - lo) / (hi - lo), now() - t0); } } }
     std::lock_guard<std::mutex> gg(mu); for (int q = 0; q < 6; q++) tot[q] += c[q]; oh += h; if (M) { tot[6] = std::max<u64>(tot[6], M->st[0].ix.size()); tot[7] = std::max<u64>(tot[7], M->st[1].ix.size()); tot[8] = std::max<u64>(tot[8], M->Tr.cnt); } delete M; };
   vector<std::thread> w; for (int i = 0; i < th; i++) w.emplace_back(work); for (auto& t : w) t.join();
   if (tot[0] != hi - lo) die("coverage");
-  printf("check10 engine=%s n=%d T=%d ranks=[%llu,%llu) permutations=%llu small_pairs=%llu large_k_pairs=%llu wrong=%llu undecided=%llu escalated_to_plain=%llu escalation_cap=%ld\n", plain ? "plain" : "memo", n, T, (unsigned long long)lo, (unsigned long long)hi, (unsigned long long)tot[0], (unsigned long long)tot[1], (unsigned long long)tot[2], (unsigned long long)tot[3], (unsigned long long)tot[4], (unsigned long long)tot[5], maxesc);
+  printf("check10 engine=%s n=%d T=%d ranks=[%llu,%llu) permutations=%llu small_pairs=%llu large_k_pairs=%llu(k>=2^%d) wrong=%llu undecided=%llu escalated_to_plain=%llu escalation_cap=%ld\n", AB ? "absorb" : eng.c_str(), n, T, (unsigned long long)lo, (unsigned long long)hi, (unsigned long long)tot[0], (unsigned long long)tot[1], (unsigned long long)tot[2], N.K - 1, (unsigned long long)tot[3], (unsigned long long)tot[4], (unsigned long long)tot[5], maxesc);
   printf("rank_hash=%016llx boxes=%llu/%llu transitions=%llu seconds=%.1f threads=%d\n", (unsigned long long)oh, (unsigned long long)tot[6], (unsigned long long)tot[7], (unsigned long long)tot[8], now() - t0, th);
   bool ok = !tot[3] && !tot[4] && tot[0]; printf("RESULT %s\n", ok ? "PASS" : tot[3] ? "FAIL" : "UNDECIDED"); return ok ? 0 : tot[3] ? 1 : 2; }
 
@@ -374,12 +383,17 @@ static int mode_file(const Net& N, const Structure& S, Args& A) {
   bool ok = rec && !W && !U; printf("RESULT %s\n", ok ? "PASS" : W ? "FAIL" : "UNDECIDED"); return ok ? 0 : W ? 1 : 2; }
 
 // random small instances through all three evaluators; enclosures of the same real numbers must intersect at every tested depth
+static bool M_reset(std::map<int, Memo*>& Ms) { size_t c = 0; for (auto& q : Ms) c += q.second->Tr.cnt; if (c < 2000000) return false; for (auto& q : Ms) delete q.second; Ms.clear(); return true; }
 static int mode_cross(const Net& N, const Structure& S, Args& A) {
-  int n = A.num("--n", 10), cnt = A.num("--samples", 200); u64 sd = A.num("--seed", 7); long dis = 0, cmp = 0, vd = 0; double maxw[3] = {0}; Plain P(N); Big G(N, S, 1); long v3[3][3] = {{0}};
+  int n = A.num("--n", 10), cnt = A.num("--samples", 200); u64 sd = A.num("--seed", 7); long dis = 0, cmp = 0, vd = 0; double maxw[3] = {0}; Plain P(N); Big G(N, S, 1); long v3[4][3] = {{0}}; long cov = 0; double wa = 0;
   double grid = std::ldexp(1.0, A.num("--grid", 40)); vector<double> hull = Memo::pilot(N, S, n, N.T, grid);
   for (int a = 0; a < cnt; a++) { int T = (a % 2) ? N.T : 1 + smix(sd) % std::max(1, N.T); vector<u32> s(n); for (int i = 0; i < n; i++) s[i] = i; for (int i = n - 1; i > 0; i--) std::swap(s[i], s[smix(sd) % (i + 1)]);
-    static std::map<int, Memo*> Ms; if (!Ms[T]) Ms[T] = new Memo(N, S, n, T, hull, grid); Memo& M = *Ms[T]; u64 k = smix(sd); if (a % 3) k %= 40; if (N.K < 64) k &= (1ULL << N.K) - 1;
+    static std::map<int, Absorb*> As; if (!As.count(T)) { Absorb* z = As.empty() ? Absorb::make(N, S, n, T, true) : As.begin()->second ? new Absorb(*As.begin()->second) : nullptr; if (z) z->T = T; As[T] = z; }
+    static std::map<int, Memo*> Ms; if (M_reset(Ms)) {} if (!Ms[T]) Ms[T] = new Memo(N, S, n, T, hull, grid); Memo& M = *Ms[T]; u64 k = smix(sd); if (a % 3) k %= 40; if (N.K < 64) k &= (1ULL << N.K) - 1;
     u64 ks[8]; for (auto& q : ks) q = k; vector<u32> o[8][2]; M.registers(ks, o); M.perm(s.data(), o[0][0]); u32 fin[16]; bool ok = M.run(s.data(), k, o[0][1], fin); P.run(s, k, T); G.run(s, k, T); auto tg = power(s, k);
+    // absorb: the label boxes must meet the plain enclosures (both contain the real state)
+    if (Absorb* z = As[T]) { vector<uint8_t> pat(T + 1); u64 fk = 0; int lb[16]; int v = z->kpath(k, pat.data(), &fk) ? z->run(s.data(), pat.data(), tg.data(), lb) : 2; int vp = 0; for (int i = 0; i < n; i++) { int w = P.judge(i, tg[i]); vp = vp == 1 || w == 1 ? 1 : std::max(vp, w); } v3[3][v]++; if (v < 2 && vp < 2 && v != vp) vd++;
+      bool full = z->kpath(k, pat.data(), &fk) && (v < 2 || z->run(s.data(), pat.data(), tg.data(), nullptr) < 2); if (full && !P.bad) { cov++; for (int i = 0; i < n; i++) for (int c = 0; c < N.D; c++) { Iv b = z->cls[c] == 2 ? z->B[lb[i] * z->ns + z->xpos[c]] : z->cls[c] == 1 ? z->ckbox(c, (fk >> (c - 3 * N.B)) & 1) : z->cst(c, i), p = P.X[i * N.D + c]; cmp++; wa = std::max(wa, b.n + b.h); if (b.h < -p.n || p.h < -b.n) dis++; } } }
     for (int i = 0; i < n; i++) { if (ok) { M.load(M.A[T * 16 + i], fin[i]); } int vp = P.judge(i, tg[i]), vm = ok ? M.verdicts(M.A[T * 16 + i], fin[i], o[0][1][T])[tg[i]] : 2; if ((vp ^ vm) == 1 && vp < 2 && vm < 2) vd++;
       if (ok) M.load(M.A[T * 16 + i], fin[i]);
       vector<Iv> ob(N.B); for (int b = 0; b < N.B; b++) { double x = 0, y = 0; for (auto& tm : N.WU[b]) { Iv q = G.state(i, tm.first); double w = tm.second; if (w >= 0) { x += w * q.n; y += w * q.h; } else { x += -w * q.h; y += -w * q.n; } } ob[b] = {x, y}; } int vb = G.bad ? 2 : verdict(ob, n, tg[i]); if (vb < 2 && vp < 2 && vb != vp) vd++;
@@ -388,6 +402,7 @@ static int mode_cross(const Net& N, const Structure& S, Args& A) {
         if (ok && !S.R[c]) { cmp++; double mn = M.x[c].n[0], mh = M.x[c].h[0]; maxw[1] = std::max(maxw[1], mn + mh); if (mh < -p.n || p.h < -mn) dis++; } } } }
   printf("crosscheck n=%d samples=%d interval_pairs=%ld disjoint=%ld contradictory_verdicts=%ld\n", n, cnt, cmp, dis, vd); const char* nm[] = {"plain", "memo", "big"};
   for (int q = 0; q < 3; q++) printf("  %-5s pass=%ld wrong=%ld undecided=%ld max_width=%.3g\n", nm[q], v3[q][0], v3[q][1], v3[q][2], maxw[q]);
+  printf("  absorb (whole instances) pass=%ld wrong=%ld undecided=%ld boxes_compared_on=%ld max_width=%.3g\n", v3[3][0], v3[3][1], v3[3][2], cov, wa);
   bool ok = !dis && !vd; printf("RESULT %s\n", ok ? "CONSISTENT" : "INCONSISTENT"); return ok ? 0 : 1; }
 
 int main(int c, char** v) {

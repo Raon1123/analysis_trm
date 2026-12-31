@@ -82,6 +82,12 @@ struct Kernel {
   struct JT { int out; double delta; int a, b; };
   vector<int> outs, reads, units; vector<double> bin, bout; Sparse win, wout;       // wout by local unit index
   vector<vector<JT>> J; vector<Term> jt;      // J[local read index]
+  // Speed only: units whose s_m has always been the same number so far (ref 0 or 1) are folded into constant (exact) Jacobian entries;
+  // ref 2 = keep separate.  Every call checks that all lanes agree with ref, otherwise the full list J is used for that call and ref is relaxed.
+  vector<char> ref; vector<vector<JT>> Jv; vector<vector<Term>> Jc; vector<Term> jv; long calls = 0, rebuilt = 0; bool folded = false;
+  void fold() { Jv.assign(J.size(), {}); Jc.assign(J.size(), {}); jv.clear(); folded = true; rebuilt = calls;
+    for (size_t r = 0; r < J.size(); r++) for (auto& e : J[r]) { double k = e.delta; JT f{e.out, 0, (int)jv.size(), 0}; for (int q = e.a; q < e.b; q++) { int u = ref[jt[q].first]; if (u == 1) k += jt[q].second; else if (u == 2) jv.push_back(jt[q]); }   // k exact: multiples of 2^-40, below 2^13
+        f.b = jv.size(); f.delta = k; if (!(std::fabs(k) < 8192)) { folded = false; return; } if (f.b > f.a) Jv[r].push_back(f); else if (k != 0) Jc[r].push_back({e.out, k}); } }
   void build(const Net& N, const vector<int>& o) {
     outs = o; vector<int> um(N.M, -1); vector<char> rd(N.D, 0);
     for (int c : outs) { rd[c] = 1; bout.push_back(N.bout[c]); wout.push_back({});
@@ -94,7 +100,7 @@ struct Kernel {
         for (auto& t : wout[oi]) for (auto& w : win[t.first]) if (w.first == c) jt.push_back({t.first, t.second * w.second});   // exact: < 2^49
         e.b = jt.size(); if (e.delta != 0 || e.b > e.a) J.back().push_back(e); } }
   }
-  void run(const B8* y, B8* xn) const {
+  void run(const B8* y, B8* xn) {
     size_t nr = reads.size(), nu = units.size(), no = outs.size();
     static thread_local vector<v8> mid, slo, shi; static thread_local vector<B8> dy, u, p; static thread_local vector<v8> midc;
     if (mid.size() < nr) { mid.resize(nr); dy.resize(nr); }
@@ -114,10 +120,15 @@ struct Kernel {
         // a now encloses p over the whole box (and at mid, since dy contains 0)
         m8 sat = (a.n <= bc(-1.0)) | (a.h <= bc(-1.0)); m8 lin = (a.n <= one) & (a.h <= one);
         slo[m] = (lin & ~sat) ? one : zero; shi[m] = sat ? zero : one; } }
+    bool use = false; if (wide) { calls++; if (ref.empty()) ref.assign(nu, 3); bool same = true;
+      for (size_t m = 0; m < nu; m++) if (ref[m] != 2) { v8 t = bc((double)ref[m]); if (any((slo[m] != t) | (shi[m] != t))) { same = false; bool u1 = !any(slo[m] != one), u0 = !any(shi[m] != zero); ref[m] = ref[m] == 3 && (u0 || u1) ? (u1 ? 1 : 0) : 2; } }
+      if (!same) folded = false; use = folded; if (!folded && calls >= 64 && calls - rebuilt >= 64) fold(); }
     for (size_t o = 0; o < no; o++) { B8 a = Y[outs[o]]; a.n = a.n - bc(bout[o]); a.h = a.h + bc(bout[o]);
       for (auto& t : wout[o]) axpy(a, t.second, u[t.first]); xn[o] = a; }
     if (wide) for (size_t r = 0; r < nr; r++) { int c = reads[r]; if (!nz[c]) continue; v8 a = DY[c].n, b = DY[c].h;
-      for (auto& e : J[r]) { v8 jh = bc(e.delta), jn = bc(-e.delta);
+      if (use) for (auto& t : Jc[r]) { B8& o = xn[t.first]; if (t.second >= 0) { v8 w = bc(t.second); o.h = o.h + w * b; o.n = o.n + w * a; } else { v8 w = bc(-t.second); o.h = o.h + w * a; o.n = o.n + w * b; } }
+      const vector<Term>& jt = use ? jv : this->jt;
+      for (auto& e : use ? Jv[r] : J[r]) { v8 jh = bc(e.delta), jn = bc(-e.delta);
         for (int q = e.a; q < e.b; q++) { double w = jt[q].second; int m = jt[q].first;
           if (w >= 0) { jh = jh + bc(w) * shi[m]; jn = jn - bc(w) * slo[m]; } else { jh = jh - bc(-w) * slo[m]; jn = jn + bc(-w) * shi[m]; } }
         v8 P = vmax(jh, zero), Q = vmax(jn, zero);           // J in [-Q,P] as far as sign matters; d in [-a,b]
