@@ -3,6 +3,8 @@
 One weight-tied transformer block, looped, maps a permutation `sigma` and a power `k` to `sigma^k`.
 `k` is an input, and the number of items varies. Results are exploratory; nothing else in this repository is touched.
 
+PR #14 (`provable_looped/`) reached the same goal first, with 60 weights and final-answer training. `HANDOFF.md` (Korean) compares the two.
+
 | | first version (`weights/small`) | full size |
 |---|---|---|
 | items, powers | up to 64, below 2^8 | up to 2^20, below 2^64 |
