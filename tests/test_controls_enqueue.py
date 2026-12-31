@@ -72,8 +72,8 @@ def test_seeds_unique_spaced_and_consistent(jobs):
     ("sudoku_enqueue.sh", ["--dry-run"], {}, "sd27_g7_h16_s101", "ctl_g7q0_h16", ""),
     ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cc27_r2"}, "cc27_trm_h1_k6_s41", "ctl_trm_h1_k6", ""),
     ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cc27_r2"}, "cc27_g7_h1_k6_s41", "ctl_g7_h1_k6", ""),
-    ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cx27_x5"}, "cx27_noz_h16_k6_s71", "ctl_nozinj_h16_k6", " arch.input_every_call=True"),
-    ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cc27_r4"}, "cc27_noz_h1_k6_s61", "ctl_nozinj_h1_k6", " arch.input_every_call=True"),
+    ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cx27_x5"}, "cx27_noz_h16_k6_s71", "ctl_nozinj_h16_k6", ' "arch.input_skip_calls=[]"'),
+    ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cc27_r4"}, "cc27_noz_h1_k6_s61", "ctl_nozinj_h1_k6", ' "arch.input_skip_calls=[]"'),
     ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cc27_r2"}, "cc27_trm_h1_k6_s41", "ctl_trm12p1_h1_k6", " arch.num_heads=12 arch.puzzle_emb_len=1"),
     ("sigma_enqueue.sh", ["--dry-run"], {"STAGES": "cu27_h1"}, "cu27_px8p16s0_h1_k6_s117", "ctl_px8p16s0_h1_k6", ""),
 ])
