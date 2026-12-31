@@ -14,9 +14,9 @@ torch.set_num_threads(1)
 VAL_SEED_OFFSET = 10_000_019  # validation stream never overlaps the training generator's seed
 
 
-def batch(cfg, gen):
+def batch(cfg, gen, t=0):
     lo, hi, b = cfg["n_lo"], cfg["n_hi"], cfg["batch"]
-    if cfg.get("n_wide") and torch.rand((), generator=gen) < cfg["p_wide"]:  # some batches of larger permutations
+    if cfg.get("n_wide") and t >= cfg.get("wide_from", 0.0) * cfg["steps"] and torch.rand((), generator=gen) < cfg["p_wide"]:  # some batches of larger permutations
         lo, hi, b = hi, cfg["n_wide"], max(2, b // 4)
     n = int(torch.randint(lo, hi + 1, (1,), generator=gen))
     return torch.cat([random_cycles(b - b // 2, n, gen), random_perms(b // 2, n, gen)])
@@ -56,7 +56,8 @@ def main():
             offs = list(range(-((3 ** (l + 1) - 1) // 2), hi + 1))
             w = torch.nn.Parameter(torch.randn(cfg["c"], len(offs), generator=init_gen) * cfg["c"] ** -0.5)
             aux.append((l, offs, w)); aux_params.append(w)
-    opt = torch.optim.Adam(list(net.parameters()) + aux_params, lr=cfg["lr"], betas=(0.9, 0.99))
+    opt = torch.optim.Adam(list(net.parameters()) + aux_params, lr=cfg["lr"], betas=(0.9, cfg.get("beta2", 0.99)),
+                           eps=cfg.get("eps", 1e-8))
     steps = cfg["steps"]
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda t: min(1.0, (t + 1) / 200) * (1.0 if t < cfg["decay_from"] * steps else
@@ -64,7 +65,7 @@ def main():
     t0, curve, name = time.time(), [], f"{cfg['arm']}_L{a.L}_k{a.k}_seed{a.seed}"
     for t in range(steps):
         aux_w = cfg["aux_weight"] * max(0.0, 1 - t / (cfg["aux_until"] * steps)) if aux else 0.0
-        s = batch(cfg, data_gen)
+        s = batch(cfg, data_gen, t)
         n = s.shape[1]
         logits, states = net(s, states=True)
         main_loss = F.cross_entropy(logits.reshape(-1, n), power(s, a.k).reshape(-1))

@@ -21,6 +21,12 @@ _R2 = dict(steps=8000, n_wide=48, p_wide=0.2, candidate=False)
 for _name in ("L1", "L2", "L3", "posL1", "posL2", "posL3"):
     CONFIGS["dev_" + _name] = {**CONFIGS[_name], **_R2}
 
+# Second search (development seeds >= 100): larger Adam eps and beta2 against loss spikes after convergence, larger
+# batches, larger n only in the last part of training, when the step size is already falling.
+_S = dict(steps=6000, batch=8, lr=2e-3, beta2=0.999, eps=1e-5, n_wide=48, p_wide=0.2, wide_from=0.7, candidate=False)
+CONFIGS["s1_L3"] = {**CONFIGS["L3"], **_S}
+CONFIGS["s2_L3"] = {**CONFIGS["L3"], **_S, "c": 24, "h": 8, "m": 128}
+
 _B = dict(arm="repoB", n=24, hidden=128, heads=8, expansion=2.0, batch=128, lr=1e-3, wd=0.0, steps=10000, decay_from=0.5,
           log_every=250, candidate=False)
 CONFIGS_B = {"Bexplore1": {**_B, "L": 1}, "Bexplore2": {**_B, "L": 2}}
