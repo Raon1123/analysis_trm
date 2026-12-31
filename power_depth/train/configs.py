@@ -19,3 +19,9 @@ CONFIGS = {
 _B = dict(arm="repoB", n=24, hidden=128, heads=8, expansion=2.0, batch=128, lr=1e-3, wd=0.0, steps=10000, decay_from=0.5,
           log_every=250, candidate=False)
 CONFIGS_B = {"Bexplore1": {**_B, "L": 1}, "Bexplore2": {**_B, "L": 2}}
+CONFIGS_B |= {
+    "B1": {**_B, "L": 1, "steps": 3000},  # k = 2 against k = 3, same budget
+    "B1long": {**_B, "L": 1, "steps": 10000},
+    "B1n48": {**_B, "L": 1, "steps": 3000, "n": 48},  # same width, twice the items
+    "B2": {**_B, "L": 2, "steps": 10000},  # k = 5 against k = 6; identical to Bexplore2
+}
