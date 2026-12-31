@@ -1,0 +1,32 @@
+{
+ "arm": "A",
+ "net": {
+  "c": 16,
+  "h": 4,
+  "m": 64,
+  "L": 3,
+  "pos_keys": false,
+  "init_std": 1.0
+ },
+ "k": 15,
+ "seed": 12,
+ "train": {
+  "recipe": "train_r2b",
+  "R": 8,
+  "chosen": 0,
+  "c": 16,
+  "h": 4,
+  "m": 64,
+  "init_std": 1.0,
+  "lrA": 0.003,
+  "lrB": 0.001,
+  "batchA": 4,
+  "batchB": 8,
+  "budget": 12000,
+  "stepsC": 6000,
+  "p_wide": 0.4,
+  "n_wide": 144,
+  "period": 2000,
+  "check": 250
+ }
+}
