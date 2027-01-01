@@ -1,0 +1,18 @@
+{
+ "n": 14,
+ "d": 32,
+ "k": 3,
+ "seed": 20,
+ "stop": "solved",
+ "steps": 37500,
+ "cfg": {
+  "heads": 4,
+  "inner": 256,
+  "lr": 0.003,
+  "batch": 128,
+  "check": 500,
+  "patience": 6000,
+  "cap": 120000,
+  "decay": 4000
+ }
+}
