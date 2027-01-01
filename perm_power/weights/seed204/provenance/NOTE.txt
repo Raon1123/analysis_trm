@@ -1,0 +1,1 @@
+The first run was stopped by a 2-hour time limit at step 2100 of 6000 of stage 3_1. That stage was started again from the finished stage 2 checkpoint (2.pt) with the same commands, seeds and settings; the log shows the second start only.

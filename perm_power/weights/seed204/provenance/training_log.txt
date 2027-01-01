@@ -1,0 +1,514 @@
+=== 1_0_try0
+0 st1 n=4 T=1/1 mse=30.7114 ce=3.2352 hit=0.2646 ptr=0.2373 maxerr=7.03 gn=6.39 nz=403188 0s
+200 st1 n=4 T=1/1 mse=6.5097 ce=0.9455 hit=0.5967 ptr=0.9980 maxerr=4.81 gn=1.43 nz=403188 4s
+400 st1 n=4 T=1/1 mse=5.0762 ce=0.1315 hit=0.9668 ptr=1.0000 maxerr=4.16 gn=1.06 nz=403188 8s
+600 st1 n=8 T=1/1 mse=3.7386 ce=0.0339 hit=0.9951 ptr=1.0000 maxerr=3.33 gn=0.36 nz=403188 13s
+800 st1 n=8 T=1/1 mse=4.4611 ce=0.0214 hit=0.9951 ptr=1.0000 maxerr=3.62 gn=0.45 nz=403188 17s
+1000 st1 n=8 T=1/1 mse=4.3779 ce=0.0289 hit=0.9912 ptr=0.9990 maxerr=4.00 gn=0.58 nz=403188 21s
+1200 st1 n=8 T=1/1 mse=2.9022 ce=0.0124 hit=0.9961 ptr=1.0000 maxerr=3.11 gn=0.41 nz=403188 25s
+1400 st1 n=8 T=1/1 mse=2.5807 ce=0.0047 hit=0.9990 ptr=1.0000 maxerr=3.36 gn=0.23 nz=403188 29s
+1600 st1 n=8 T=1/1 mse=3.2712 ce=0.0577 hit=0.9854 ptr=1.0000 maxerr=3.57 gn=1.18 nz=403188 33s
+step 1601: keep heads 2 (pointer) and 0 (answer)
+1800 st1 n=8 T=1/1 mse=2.5865 ce=0.0091 hit=0.9961 ptr=1.0000 maxerr=3.22 gn=0.42 nz=350708 38s
+2000 st1 n=8 T=1/1 mse=2.9050 ce=0.0069 hit=0.9990 ptr=1.0000 maxerr=3.36 gn=0.30 nz=350708 43s
+2200 st1 n=8 T=1/1 mse=2.7484 ce=0.0331 hit=0.9893 ptr=1.0000 maxerr=3.22 gn=0.91 nz=350708 47s
+2400 st1 n=8 T=1/1 mse=2.4568 ce=0.0088 hit=0.9980 ptr=0.9990 maxerr=3.13 gn=1.13 nz=350708 52s
+2600 st1 n=8 T=1/1 mse=2.0585 ce=0.0385 hit=0.9990 ptr=1.0000 maxerr=3.29 gn=0.53 nz=350708 56s
+2800 st1 n=8 T=1/1 mse=2.1383 ce=0.0383 hit=0.9912 ptr=1.0000 maxerr=3.36 gn=0.76 nz=350708 60s
+3000 st1 n=8 T=1/1 mse=2.4770 ce=0.0218 hit=0.9990 ptr=1.0000 maxerr=3.38 gn=0.38 nz=350708 64s
+3200 st1 n=8 T=1/1 mse=2.0580 ce=0.0022 hit=1.0000 ptr=1.0000 maxerr=3.34 gn=0.18 nz=350708 69s
+3400 st1 n=8 T=1/1 mse=2.2803 ce=0.0016 hit=1.0000 ptr=1.0000 maxerr=3.30 gn=0.16 nz=350708 73s
+3600 st1 n=8 T=1/1 mse=2.4223 ce=0.0149 hit=0.9932 ptr=1.0000 maxerr=3.23 gn=0.74 nz=350708 77s
+3800 st1 n=8 T=1/1 mse=2.1768 ce=0.0524 hit=0.9932 ptr=1.0000 maxerr=3.19 gn=2.24 nz=350708 81s
+4000 st1 n=8 T=1/1 mse=3.8440 ce=0.0421 hit=0.9893 ptr=1.0000 maxerr=3.81 gn=1.74 nz=350708 85s
+4200 st1 n=8 T=1/1 mse=1.5149 ce=0.0100 hit=0.9971 ptr=0.9990 maxerr=3.70 gn=0.60 nz=350708 90s
+4400 st1 n=8 T=1/1 mse=0.9564 ce=0.0074 hit=0.9971 ptr=1.0000 maxerr=2.32 gn=0.60 nz=350708 95s
+4600 st1 n=8 T=1/1 mse=0.7215 ce=0.0297 hit=0.9990 ptr=1.0000 maxerr=3.17 gn=1.01 nz=350708 100s
+4800 st1 n=8 T=1/1 mse=0.4408 ce=0.0010 hit=1.0000 ptr=1.0000 maxerr=1.78 gn=0.25 nz=350708 104s
+5000 st1 n=8 T=1/1 mse=0.4920 ce=0.0159 hit=0.9990 ptr=0.9980 maxerr=4.10 gn=0.79 nz=350708 109s
+5200 st1 n=8 T=1/1 mse=0.4565 ce=0.0009 hit=1.0000 ptr=0.9990 maxerr=3.12 gn=0.37 nz=350708 113s
+5400 st1 n=8 T=1/1 mse=0.4724 ce=0.0040 hit=0.9990 ptr=1.0000 maxerr=1.60 gn=0.62 nz=350708 118s
+5600 st1 n=8 T=1/1 mse=0.5167 ce=0.0130 hit=0.9990 ptr=1.0000 maxerr=1.76 gn=1.12 nz=350708 123s
+5800 st1 n=8 T=1/1 mse=0.4618 ce=0.0311 hit=0.9980 ptr=1.0000 maxerr=2.13 gn=1.82 nz=350708 127s
+6000 st1 n=8 T=1/1 mse=0.4979 ce=0.0024 hit=1.0000 ptr=0.9990 maxerr=1.51 gn=0.57 nz=350708 131s
+6200 st1 n=8 T=1/1 mse=0.5185 ce=0.0241 hit=0.9990 ptr=0.9990 maxerr=2.18 gn=0.75 nz=350708 135s
+6400 st1 n=8 T=1/1 mse=0.5161 ce=0.0349 hit=0.9980 ptr=0.9971 maxerr=2.75 gn=1.39 nz=350708 139s
+6600 st1 n=8 T=1/1 mse=0.5709 ce=0.0023 hit=1.0000 ptr=0.9990 maxerr=2.48 gn=0.82 nz=350708 144s
+6800 st1 n=8 T=1/1 mse=0.6006 ce=0.0029 hit=1.0000 ptr=0.9990 maxerr=2.65 gn=0.82 nz=350708 148s
+7000 st1 n=8 T=1/1 mse=0.5926 ce=0.0021 hit=1.0000 ptr=0.9990 maxerr=1.53 gn=0.86 nz=350708 152s
+7200 st1 n=8 T=1/1 mse=0.6450 ce=0.0065 hit=0.9971 ptr=0.9980 maxerr=2.51 gn=1.42 nz=350708 157s
+7400 st1 n=8 T=1/1 mse=0.6966 ce=0.0126 hit=0.9980 ptr=0.9971 maxerr=2.96 gn=1.32 nz=350708 161s
+7600 st1 n=8 T=1/1 mse=0.7052 ce=0.0308 hit=0.9990 ptr=0.9990 maxerr=2.34 gn=1.22 nz=350708 165s
+7800 st1 n=8 T=1/1 mse=0.7947 ce=0.0399 hit=0.9961 ptr=1.0000 maxerr=2.23 gn=1.86 nz=350708 169s
+8000 st1 n=8 T=1/1 mse=0.8622 ce=0.0059 hit=0.9990 ptr=0.9980 maxerr=2.36 gn=1.63 nz=350708 173s
+8200 st1 n=8 T=1/1 mse=0.8111 ce=0.0569 hit=0.9951 ptr=0.9980 maxerr=3.48 gn=1.96 nz=350708 178s
+8400 st1 n=8 T=1/1 mse=0.7496 ce=0.0043 hit=1.0000 ptr=1.0000 maxerr=1.42 gn=1.50 nz=350708 182s
+8600 st1 n=8 T=1/1 mse=0.7629 ce=0.0032 hit=0.9990 ptr=0.9990 maxerr=1.48 gn=1.46 nz=350708 187s
+8800 st1 n=8 T=1/1 mse=0.7457 ce=0.0486 hit=0.9980 ptr=0.9990 maxerr=2.19 gn=1.75 nz=350708 191s
+9000 st1 n=8 T=1/1 mse=0.7179 ce=0.0271 hit=0.9990 ptr=0.9961 maxerr=3.00 gn=1.46 nz=350708 196s
+9200 st1 n=8 T=1/1 mse=0.6558 ce=0.0229 hit=0.9980 ptr=1.0000 maxerr=2.04 gn=1.77 nz=350708 201s
+9400 st1 n=8 T=1/1 mse=0.6625 ce=0.0062 hit=0.9980 ptr=1.0000 maxerr=1.61 gn=1.43 nz=350708 205s
+9600 st1 n=8 T=1/1 mse=0.6541 ce=0.0043 hit=0.9990 ptr=1.0000 maxerr=1.45 gn=1.35 nz=350708 209s
+9800 st1 n=8 T=1/1 mse=0.6324 ce=0.0017 hit=1.0000 ptr=0.9990 maxerr=2.38 gn=1.35 nz=350708 213s
+10000 st1 n=8 T=1/1 mse=0.6459 ce=0.0020 hit=1.0000 ptr=1.0000 maxerr=1.49 gn=1.36 nz=350708 217s
+10200 st1 n=8 T=1/1 mse=0.6055 ce=0.0012 hit=1.0000 ptr=0.9980 maxerr=2.88 gn=1.38 nz=350708 222s
+10400 st1 n=8 T=1/1 mse=0.6550 ce=0.0024 hit=0.9990 ptr=1.0000 maxerr=1.46 gn=1.35 nz=350708 226s
+10600 st1 n=8 T=1/1 mse=0.6002 ce=0.0005 hit=1.0000 ptr=0.9990 maxerr=2.30 gn=1.34 nz=350708 230s
+10800 st1 n=8 T=1/1 mse=0.6192 ce=0.0025 hit=0.9990 ptr=1.0000 maxerr=1.42 gn=1.48 nz=350708 234s
+11000 st1 n=8 T=1/1 mse=0.5594 ce=0.0006 hit=1.0000 ptr=1.0000 maxerr=1.30 gn=1.29 nz=350708 239s
+11200 st1 n=8 T=1/1 mse=0.5473 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.85 gn=1.26 nz=350708 243s
+11400 st1 n=8 T=1/1 mse=0.5593 ce=0.0212 hit=0.9990 ptr=1.0000 maxerr=1.62 gn=3.20 nz=350708 248s
+11600 st1 n=8 T=1/1 mse=0.5173 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.29 gn=1.27 nz=350708 253s
+11800 st1 n=8 T=1/1 mse=0.5234 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.58 gn=1.25 nz=350708 257s
+12000 st1 n=8 T=1/1 mse=0.5200 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.48 gn=1.21 nz=350708 262s
+12200 st1 n=8 T=1/1 mse=0.5081 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.31 gn=1.26 nz=350708 266s
+12400 st1 n=8 T=1/1 mse=0.4990 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.51 gn=1.23 nz=350708 271s
+12600 st1 n=8 T=1/1 mse=0.4872 ce=0.0006 hit=1.0000 ptr=1.0000 maxerr=1.33 gn=1.24 nz=350708 275s
+12800 st1 n=8 T=1/1 mse=0.4518 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.21 gn=1.25 nz=350708 280s
+13000 st1 n=8 T=1/1 mse=0.4612 ce=0.0012 hit=0.9990 ptr=1.0000 maxerr=1.26 gn=1.21 nz=350708 284s
+13200 st1 n=8 T=1/1 mse=0.4478 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.43 gn=1.16 nz=350708 289s
+13400 st1 n=8 T=1/1 mse=0.4595 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.31 gn=1.16 nz=350708 293s
+13600 st1 n=8 T=1/1 mse=0.4443 ce=0.0002 hit=1.0000 ptr=0.9990 maxerr=1.30 gn=1.19 nz=350708 298s
+13800 st1 n=8 T=1/1 mse=0.4368 ce=0.0005 hit=1.0000 ptr=1.0000 maxerr=1.23 gn=1.16 nz=350708 303s
+14000 st1 n=8 T=1/1 mse=0.4834 ce=0.0038 hit=0.9990 ptr=1.0000 maxerr=1.19 gn=1.40 nz=350708 308s
+14200 st1 n=8 T=1/1 mse=0.4193 ce=0.0026 hit=0.9990 ptr=1.0000 maxerr=1.29 gn=1.28 nz=350708 313s
+14400 st1 n=8 T=1/1 mse=0.4204 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.36 gn=1.17 nz=350708 318s
+14600 st1 n=8 T=1/1 mse=0.4310 ce=0.0001 hit=1.0000 ptr=1.0000 maxerr=1.44 gn=1.19 nz=350708 323s
+14800 st1 n=8 T=1/1 mse=0.4326 ce=0.0001 hit=1.0000 ptr=1.0000 maxerr=1.30 gn=1.16 nz=350708 329s
+15000 st1 n=8 T=1/1 mse=0.4318 ce=0.0001 hit=1.0000 ptr=1.0000 maxerr=1.35 gn=1.21 nz=350708 334s
+15200 st1 n=8 T=1/1 mse=0.4058 ce=0.0001 hit=1.0000 ptr=1.0000 maxerr=1.44 gn=1.14 nz=350708 339s
+15400 st1 n=8 T=1/1 mse=0.4143 ce=0.0008 hit=1.0000 ptr=1.0000 maxerr=1.22 gn=1.28 nz=350708 343s
+15600 st1 n=8 T=1/1 mse=0.4102 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.43 gn=1.19 nz=350708 347s
+15800 st1 n=8 T=1/1 mse=0.4086 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.31 gn=1.18 nz=350708 354s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2480, last 0.2500
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.0993, last 0.1000
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0133, last 0.0167
+=== 1_1
+0 st1 n=8 T=1/1 mse=1.4186 ce=0.0040 hit=0.9980 ptr=1.0000 maxerr=2.29 gn=5.63 nz=350687 0s
+step 1: keep heads 2 (pointer) and 0 (answer)
+200 st1 n=8 T=1/1 mse=0.9218 ce=0.0816 hit=0.9941 ptr=0.9990 maxerr=2.34 gn=3.14 nz=350708 7s
+400 st1 n=8 T=1/1 mse=0.9831 ce=0.1595 hit=0.9922 ptr=0.9912 maxerr=2.64 gn=3.43 nz=350708 13s
+600 st1 n=8 T=1/1 mse=0.8326 ce=0.0315 hit=0.9971 ptr=0.9961 maxerr=2.40 gn=2.36 nz=350708 20s
+800 st1 n=8 T=1/1 mse=0.9499 ce=0.0141 hit=0.9951 ptr=0.9951 maxerr=2.45 gn=2.25 nz=350708 27s
+1000 st1 n=8 T=1/1 mse=0.8944 ce=0.0052 hit=0.9990 ptr=0.9961 maxerr=2.32 gn=2.04 nz=350708 31s
+1200 st1 n=8 T=1/1 mse=0.9225 ce=0.0239 hit=0.9980 ptr=0.9922 maxerr=2.52 gn=1.80 nz=350708 35s
+1400 st1 n=8 T=1/1 mse=0.7875 ce=0.1061 hit=0.9951 ptr=0.9961 maxerr=2.56 gn=1.92 nz=350708 39s
+1600 st1 n=8 T=1/1 mse=0.8396 ce=0.0174 hit=0.9971 ptr=0.9961 maxerr=2.34 gn=1.74 nz=350708 44s
+1800 st1 n=8 T=1/1 mse=0.8390 ce=0.0394 hit=0.9951 ptr=0.9932 maxerr=3.37 gn=1.94 nz=350708 49s
+2000 st1 n=8 T=1/1 mse=0.7676 ce=0.0295 hit=0.9980 ptr=0.9941 maxerr=3.69 gn=1.58 nz=350708 53s
+2200 st1 n=8 T=1/1 mse=0.8102 ce=0.0331 hit=0.9980 ptr=0.9951 maxerr=2.33 gn=1.90 nz=350708 57s
+2400 st1 n=8 T=1/1 mse=0.7220 ce=0.0472 hit=0.9961 ptr=0.9951 maxerr=2.51 gn=2.20 nz=350708 62s
+2600 st1 n=8 T=1/1 mse=0.7541 ce=0.0112 hit=0.9980 ptr=0.9951 maxerr=2.49 gn=1.77 nz=350708 67s
+2800 st1 n=8 T=1/1 mse=0.6466 ce=0.0118 hit=0.9961 ptr=0.9961 maxerr=2.28 gn=2.13 nz=350708 72s
+3000 st1 n=8 T=1/1 mse=0.6837 ce=0.0189 hit=0.9961 ptr=0.9961 maxerr=2.37 gn=1.80 nz=350708 77s
+3200 st1 n=8 T=1/1 mse=0.6445 ce=0.0499 hit=0.9971 ptr=0.9980 maxerr=2.56 gn=1.93 nz=350708 82s
+3400 st1 n=8 T=1/1 mse=0.6450 ce=0.0149 hit=0.9961 ptr=0.9961 maxerr=2.54 gn=1.70 nz=350708 88s
+3600 st1 n=8 T=1/1 mse=0.6191 ce=0.0131 hit=0.9990 ptr=0.9961 maxerr=3.74 gn=1.70 nz=350708 93s
+3800 st1 n=8 T=1/1 mse=0.5944 ce=0.0432 hit=0.9941 ptr=0.9971 maxerr=2.40 gn=2.14 nz=350708 97s
+4000 st1 n=8 T=1/1 mse=0.5505 ce=0.0041 hit=0.9990 ptr=0.9990 maxerr=2.08 gn=1.42 nz=350708 101s
+4200 st1 n=8 T=1/1 mse=0.5850 ce=0.0743 hit=0.9951 ptr=0.9980 maxerr=2.08 gn=3.23 nz=350708 105s
+4400 st1 n=8 T=1/1 mse=0.5665 ce=0.0030 hit=1.0000 ptr=0.9951 maxerr=2.59 gn=1.49 nz=350708 110s
+4600 st1 n=8 T=1/1 mse=0.5184 ce=0.0448 hit=0.9990 ptr=0.9941 maxerr=3.26 gn=1.57 nz=350708 116s
+4800 st1 n=8 T=1/1 mse=0.5086 ce=0.0111 hit=0.9990 ptr=1.0000 maxerr=1.97 gn=1.56 nz=350708 121s
+5000 st1 n=8 T=1/1 mse=0.4794 ce=0.0018 hit=1.0000 ptr=0.9990 maxerr=1.48 gn=1.35 nz=350708 125s
+5200 st1 n=8 T=1/1 mse=0.4816 ce=0.0265 hit=0.9980 ptr=1.0000 maxerr=2.45 gn=1.41 nz=350708 130s
+5400 st1 n=8 T=1/1 mse=0.4578 ce=0.0166 hit=0.9990 ptr=0.9980 maxerr=2.97 gn=1.86 nz=350708 134s
+5600 st1 n=8 T=1/1 mse=0.4540 ce=0.0012 hit=1.0000 ptr=1.0000 maxerr=1.86 gn=1.23 nz=350708 138s
+5800 st1 n=8 T=1/1 mse=0.3994 ce=0.0067 hit=0.9990 ptr=0.9990 maxerr=2.30 gn=1.25 nz=350708 144s
+6000 st1 n=8 T=1/1 mse=0.4387 ce=0.0024 hit=0.9990 ptr=1.0000 maxerr=1.97 gn=1.26 nz=350708 148s
+6200 st1 n=8 T=1/1 mse=0.4269 ce=0.0073 hit=0.9990 ptr=0.9980 maxerr=2.33 gn=1.27 nz=350708 153s
+6400 st1 n=8 T=1/1 mse=0.3995 ce=0.0021 hit=0.9990 ptr=0.9990 maxerr=1.79 gn=1.76 nz=350708 157s
+6600 st1 n=8 T=1/1 mse=0.3869 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.54 gn=1.17 nz=350708 164s
+6800 st1 n=8 T=1/1 mse=0.3590 ce=0.0252 hit=0.9990 ptr=0.9980 maxerr=2.46 gn=1.30 nz=350708 168s
+7000 st1 n=8 T=1/1 mse=0.3222 ce=0.0006 hit=1.0000 ptr=0.9980 maxerr=2.42 gn=1.11 nz=350708 173s
+7200 st1 n=8 T=1/1 mse=0.3359 ce=0.0005 hit=1.0000 ptr=0.9990 maxerr=1.81 gn=1.18 nz=350708 179s
+7400 st1 n=8 T=1/1 mse=0.3174 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.40 gn=1.06 nz=350708 183s
+7600 st1 n=8 T=1/1 mse=0.3354 ce=0.0214 hit=0.9990 ptr=1.0000 maxerr=2.06 gn=1.27 nz=350708 188s
+7800 st1 n=8 T=1/1 mse=0.2984 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.48 gn=1.05 nz=350708 194s
+8000 st1 n=8 T=1/1 mse=0.2984 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.30 gn=1.14 nz=350708 198s
+8200 st1 n=8 T=1/1 mse=0.2734 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.20 gn=0.98 nz=350708 203s
+8400 st1 n=8 T=1/1 mse=0.2886 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.50 gn=1.02 nz=350708 208s
+8600 st1 n=8 T=1/1 mse=0.2765 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.54 gn=1.02 nz=350708 213s
+8800 st1 n=8 T=1/1 mse=0.2670 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.29 gn=0.96 nz=350708 217s
+9000 st1 n=8 T=1/1 mse=0.2664 ce=0.0002 hit=1.0000 ptr=0.9990 maxerr=2.36 gn=0.96 nz=350708 221s
+9200 st1 n=8 T=1/1 mse=0.2550 ce=0.0003 hit=1.0000 ptr=0.9990 maxerr=1.47 gn=0.95 nz=350708 226s
+9400 st1 n=8 T=1/1 mse=0.2669 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.45 gn=0.98 nz=350708 231s
+9600 st1 n=8 T=1/1 mse=0.2565 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.39 gn=0.96 nz=350708 235s
+9800 st1 n=8 T=1/1 mse=0.2714 ce=0.0011 hit=1.0000 ptr=1.0000 maxerr=1.49 gn=1.03 nz=350708 240s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2500, last 0.2500
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.0987, last 0.1000
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0153, last 0.0167
+=== 1_2
+0 st1 n=8 T=1/1 mse=1.2380 ce=0.0019 hit=1.0000 ptr=0.9990 maxerr=2.06 gn=5.32 nz=350413 0s
+step 1: keep heads 2 (pointer) and 0 (answer)
+200 st1 n=8 T=1/1 mse=0.5676 ce=0.0134 hit=0.9971 ptr=0.9990 maxerr=2.28 gn=2.34 nz=350708 6s
+400 st1 n=8 T=1/1 mse=0.6733 ce=0.0955 hit=0.9961 ptr=0.9961 maxerr=2.59 gn=2.43 nz=350708 10s
+600 st1 n=8 T=1/1 mse=0.5819 ce=0.1068 hit=0.9932 ptr=0.9922 maxerr=2.90 gn=2.85 nz=350708 14s
+800 st1 n=8 T=1/1 mse=0.6053 ce=0.0040 hit=1.0000 ptr=0.9971 maxerr=2.44 gn=1.87 nz=350708 20s
+1000 st1 n=8 T=1/1 mse=0.5765 ce=0.0225 hit=0.9990 ptr=0.9883 maxerr=2.51 gn=1.84 nz=350708 25s
+1200 st1 n=8 T=1/1 mse=0.5832 ce=0.0239 hit=0.9971 ptr=0.9971 maxerr=2.27 gn=1.74 nz=350708 30s
+1400 st1 n=8 T=1/1 mse=0.5650 ce=0.0408 hit=0.9980 ptr=0.9971 maxerr=2.37 gn=1.93 nz=350708 34s
+1600 st1 n=8 T=1/1 mse=0.5591 ce=0.0184 hit=0.9980 ptr=0.9922 maxerr=3.06 gn=2.00 nz=350708 38s
+1800 st1 n=8 T=1/1 mse=0.5758 ce=0.0287 hit=0.9980 ptr=0.9883 maxerr=2.65 gn=1.98 nz=350708 45s
+2000 st1 n=8 T=1/1 mse=0.6147 ce=0.0033 hit=1.0000 ptr=1.0000 maxerr=2.49 gn=1.88 nz=350708 52s
+2200 st1 n=8 T=1/1 mse=0.5564 ce=0.0437 hit=0.9941 ptr=0.9893 maxerr=2.56 gn=3.04 nz=350708 58s
+2400 st1 n=8 T=1/1 mse=0.5448 ce=0.0103 hit=0.9990 ptr=0.9941 maxerr=2.78 gn=1.64 nz=350708 64s
+2600 st1 n=8 T=1/1 mse=0.5144 ce=0.0169 hit=0.9951 ptr=0.9971 maxerr=2.34 gn=1.74 nz=350708 68s
+2800 st1 n=8 T=1/1 mse=0.5247 ce=0.0650 hit=0.9961 ptr=0.9893 maxerr=2.52 gn=1.74 nz=350708 74s
+3000 st1 n=8 T=1/1 mse=0.4964 ce=0.1056 hit=0.9951 ptr=0.9961 maxerr=2.77 gn=2.31 nz=350708 78s
+3200 st1 n=8 T=1/1 mse=0.4496 ce=0.0078 hit=0.9980 ptr=0.9971 maxerr=2.50 gn=2.05 nz=350708 82s
+3400 st1 n=8 T=1/1 mse=0.4521 ce=0.0220 hit=0.9980 ptr=0.9971 maxerr=2.42 gn=1.44 nz=350708 87s
+3600 st1 n=8 T=1/1 mse=0.4542 ce=0.0103 hit=0.9980 ptr=0.9951 maxerr=2.40 gn=1.54 nz=350708 91s
+3800 st1 n=8 T=1/1 mse=0.4416 ce=0.0034 hit=1.0000 ptr=0.9961 maxerr=2.41 gn=1.39 nz=350708 95s
+4000 st1 n=8 T=1/1 mse=0.4380 ce=0.0114 hit=0.9971 ptr=0.9961 maxerr=2.36 gn=3.79 nz=350708 100s
+4200 st1 n=8 T=1/1 mse=0.4072 ce=0.0505 hit=0.9971 ptr=1.0000 maxerr=2.17 gn=1.64 nz=350708 104s
+4400 st1 n=8 T=1/1 mse=0.4103 ce=0.0095 hit=0.9980 ptr=0.9941 maxerr=2.43 gn=1.54 nz=350708 109s
+4600 st1 n=8 T=1/1 mse=0.3946 ce=0.0335 hit=0.9980 ptr=0.9990 maxerr=2.44 gn=2.22 nz=350708 113s
+4800 st1 n=8 T=1/1 mse=0.3698 ce=0.0049 hit=0.9990 ptr=0.9971 maxerr=2.56 gn=1.35 nz=350708 117s
+5000 st1 n=8 T=1/1 mse=0.3665 ce=0.0242 hit=0.9980 ptr=1.0000 maxerr=2.01 gn=1.39 nz=350708 121s
+5200 st1 n=8 T=1/1 mse=0.3712 ce=0.0018 hit=1.0000 ptr=0.9990 maxerr=1.81 gn=1.48 nz=350708 125s
+5400 st1 n=8 T=1/1 mse=0.3279 ce=0.0015 hit=1.0000 ptr=1.0000 maxerr=1.82 gn=1.19 nz=350708 129s
+5600 st1 n=8 T=1/1 mse=0.3138 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.72 gn=1.22 nz=350708 134s
+5800 st1 n=8 T=1/1 mse=0.3239 ce=0.0012 hit=1.0000 ptr=0.9990 maxerr=2.30 gn=1.27 nz=350708 139s
+6000 st1 n=8 T=1/1 mse=0.3082 ce=0.0010 hit=1.0000 ptr=0.9990 maxerr=2.48 gn=1.90 nz=350708 143s
+6200 st1 n=8 T=1/1 mse=0.3102 ce=0.0010 hit=1.0000 ptr=0.9990 maxerr=2.40 gn=1.29 nz=350708 148s
+6400 st1 n=8 T=1/1 mse=0.2750 ce=0.0031 hit=0.9990 ptr=1.0000 maxerr=1.98 gn=1.27 nz=350708 152s
+6600 st1 n=8 T=1/1 mse=0.2763 ce=0.0009 hit=1.0000 ptr=0.9990 maxerr=1.35 gn=1.11 nz=350708 157s
+6800 st1 n=8 T=1/1 mse=0.2713 ce=0.0352 hit=0.9990 ptr=1.0000 maxerr=2.07 gn=1.35 nz=350708 161s
+7000 st1 n=8 T=1/1 mse=0.2503 ce=0.0005 hit=1.0000 ptr=0.9990 maxerr=2.32 gn=1.07 nz=350708 166s
+7200 st1 n=8 T=1/1 mse=0.2512 ce=0.0006 hit=1.0000 ptr=1.0000 maxerr=2.16 gn=1.06 nz=350708 172s
+7400 st1 n=8 T=1/1 mse=0.2553 ce=0.0011 hit=1.0000 ptr=0.9980 maxerr=2.74 gn=1.11 nz=350708 177s
+7600 st1 n=8 T=1/1 mse=0.2431 ce=0.0008 hit=1.0000 ptr=0.9971 maxerr=2.54 gn=1.11 nz=350708 181s
+7800 st1 n=8 T=1/1 mse=0.2079 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.27 gn=0.98 nz=350708 185s
+8000 st1 n=8 T=1/1 mse=0.2333 ce=0.0007 hit=1.0000 ptr=0.9990 maxerr=2.26 gn=1.01 nz=350708 190s
+8200 st1 n=8 T=1/1 mse=0.2185 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.51 gn=0.97 nz=350708 194s
+8400 st1 n=8 T=1/1 mse=0.2239 ce=0.0006 hit=1.0000 ptr=0.9990 maxerr=1.97 gn=1.06 nz=350708 198s
+8600 st1 n=8 T=1/1 mse=0.2252 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.57 gn=0.99 nz=350708 202s
+8800 st1 n=8 T=1/1 mse=0.1968 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.45 gn=0.89 nz=350708 206s
+9000 st1 n=8 T=1/1 mse=0.2075 ce=0.0003 hit=1.0000 ptr=0.9980 maxerr=2.58 gn=0.95 nz=350708 211s
+9200 st1 n=8 T=1/1 mse=0.2132 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.48 gn=0.96 nz=350708 216s
+9400 st1 n=8 T=1/1 mse=0.1974 ce=0.0010 hit=1.0000 ptr=1.0000 maxerr=1.26 gn=0.93 nz=350708 220s
+9600 st1 n=8 T=1/1 mse=0.1963 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.34 gn=0.88 nz=350708 224s
+9800 st1 n=8 T=1/1 mse=0.1978 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.23 gn=0.90 nz=350708 228s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2500, last 0.2500
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.1000, last 0.1000
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0133, last 0.0167
+=== 1_3
+0 st1 n=8 T=1/1 mse=1.2643 ce=0.0008 hit=1.0000 ptr=1.0000 maxerr=1.98 gn=5.63 nz=349883 0s
+step 1: keep heads 2 (pointer) and 0 (answer)
+200 st1 n=8 T=1/1 mse=0.4749 ce=0.0051 hit=0.9980 ptr=0.9980 maxerr=2.41 gn=2.30 nz=350708 4s
+400 st1 n=8 T=1/1 mse=0.5269 ce=0.0172 hit=0.9971 ptr=0.9971 maxerr=2.40 gn=2.48 nz=350708 9s
+600 st1 n=8 T=1/1 mse=0.5222 ce=0.0036 hit=0.9990 ptr=0.9971 maxerr=2.27 gn=1.89 nz=350708 13s
+800 st1 n=8 T=1/1 mse=0.5486 ce=0.0630 hit=0.9971 ptr=0.9951 maxerr=2.41 gn=1.95 nz=350708 17s
+1000 st1 n=8 T=1/1 mse=0.5477 ce=0.0316 hit=0.9951 ptr=0.9951 maxerr=2.36 gn=1.99 nz=350708 21s
+1200 st1 n=8 T=1/1 mse=0.5511 ce=0.0034 hit=0.9990 ptr=0.9902 maxerr=2.62 gn=2.46 nz=350708 26s
+1400 st1 n=8 T=1/1 mse=0.5419 ce=0.0582 hit=0.9961 ptr=0.9951 maxerr=2.35 gn=2.38 nz=350708 30s
+1600 st1 n=8 T=1/1 mse=0.4913 ce=0.0463 hit=0.9971 ptr=0.9961 maxerr=2.44 gn=3.47 nz=350708 34s
+1800 st1 n=8 T=1/1 mse=0.4981 ce=0.0021 hit=1.0000 ptr=0.9980 maxerr=2.49 gn=1.52 nz=350708 39s
+2000 st1 n=8 T=1/1 mse=0.4946 ce=0.0311 hit=0.9990 ptr=0.9932 maxerr=2.83 gn=2.13 nz=350708 43s
+2200 st1 n=8 T=1/1 mse=0.5228 ce=0.0403 hit=0.9951 ptr=0.9941 maxerr=2.60 gn=2.27 nz=350708 47s
+2400 st1 n=8 T=1/1 mse=0.4778 ce=0.0068 hit=0.9990 ptr=0.9951 maxerr=2.77 gn=1.59 nz=350708 51s
+2600 st1 n=8 T=1/1 mse=0.5294 ce=0.0058 hit=0.9990 ptr=0.9980 maxerr=3.39 gn=1.94 nz=350708 55s
+2800 st1 n=8 T=1/1 mse=0.4645 ce=0.0615 hit=0.9932 ptr=0.9912 maxerr=2.54 gn=2.18 nz=350708 59s
+3000 st1 n=8 T=1/1 mse=0.4284 ce=0.0024 hit=1.0000 ptr=0.9932 maxerr=2.43 gn=2.08 nz=350708 64s
+3200 st1 n=8 T=1/1 mse=0.4963 ce=0.0088 hit=0.9980 ptr=0.9961 maxerr=2.34 gn=3.98 nz=350708 68s
+3400 st1 n=8 T=1/1 mse=0.4364 ce=0.0062 hit=0.9980 ptr=0.9912 maxerr=2.34 gn=1.74 nz=350708 72s
+3600 st1 n=8 T=1/1 mse=0.4343 ce=0.0040 hit=1.0000 ptr=0.9971 maxerr=2.56 gn=1.58 nz=350708 76s
+3800 st1 n=8 T=1/1 mse=0.3645 ce=0.0050 hit=0.9990 ptr=0.9951 maxerr=2.62 gn=1.46 nz=350708 80s
+4000 st1 n=8 T=1/1 mse=0.4059 ce=0.0053 hit=0.9990 ptr=0.9971 maxerr=2.36 gn=1.74 nz=350708 84s
+4200 st1 n=8 T=1/1 mse=0.3402 ce=0.0018 hit=1.0000 ptr=1.0000 maxerr=2.20 gn=1.25 nz=350708 89s
+4400 st1 n=8 T=1/1 mse=0.3580 ce=0.0193 hit=0.9980 ptr=0.9951 maxerr=2.59 gn=1.43 nz=350708 93s
+4600 st1 n=8 T=1/1 mse=0.3530 ce=0.0275 hit=0.9990 ptr=0.9980 maxerr=2.57 gn=1.48 nz=350708 98s
+4800 st1 n=8 T=1/1 mse=0.3373 ce=0.0046 hit=0.9980 ptr=0.9951 maxerr=2.51 gn=1.46 nz=350708 103s
+5000 st1 n=8 T=1/1 mse=0.3317 ce=0.0042 hit=1.0000 ptr=0.9951 maxerr=3.21 gn=1.41 nz=350708 108s
+5200 st1 n=8 T=1/1 mse=0.3276 ce=0.0065 hit=0.9990 ptr=0.9941 maxerr=2.59 gn=1.49 nz=350708 112s
+5400 st1 n=8 T=1/1 mse=0.3169 ce=0.0010 hit=1.0000 ptr=0.9980 maxerr=2.50 gn=1.76 nz=350708 117s
+5600 st1 n=8 T=1/1 mse=0.2981 ce=0.0020 hit=1.0000 ptr=0.9971 maxerr=2.47 gn=1.34 nz=350708 121s
+5800 st1 n=8 T=1/1 mse=0.3018 ce=0.0189 hit=0.9971 ptr=0.9990 maxerr=2.43 gn=1.37 nz=350708 125s
+6000 st1 n=8 T=1/1 mse=0.2850 ce=0.0013 hit=1.0000 ptr=1.0000 maxerr=1.88 gn=1.25 nz=350708 129s
+6200 st1 n=8 T=1/1 mse=0.2448 ce=0.0028 hit=0.9990 ptr=0.9961 maxerr=2.94 gn=1.26 nz=350708 133s
+6400 st1 n=8 T=1/1 mse=0.2605 ce=0.0010 hit=1.0000 ptr=1.0000 maxerr=1.38 gn=1.14 nz=350708 137s
+6600 st1 n=8 T=1/1 mse=0.2586 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.93 gn=1.15 nz=350708 141s
+6800 st1 n=8 T=1/1 mse=0.2390 ce=0.0008 hit=1.0000 ptr=1.0000 maxerr=1.66 gn=1.16 nz=350708 146s
+7000 st1 n=8 T=1/1 mse=0.2261 ce=0.0010 hit=1.0000 ptr=0.9990 maxerr=3.44 gn=1.05 nz=350708 150s
+7200 st1 n=8 T=1/1 mse=0.2229 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.61 gn=1.07 nz=350708 154s
+7400 st1 n=8 T=1/1 mse=0.2097 ce=0.0011 hit=1.0000 ptr=0.9990 maxerr=2.27 gn=2.53 nz=350708 158s
+7600 st1 n=8 T=1/1 mse=0.2030 ce=0.0005 hit=1.0000 ptr=1.0000 maxerr=1.77 gn=0.99 nz=350708 162s
+7800 st1 n=8 T=1/1 mse=0.1980 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.82 gn=1.03 nz=350708 166s
+8000 st1 n=8 T=1/1 mse=0.2059 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.47 gn=1.02 nz=350708 170s
+8200 st1 n=8 T=1/1 mse=0.1805 ce=0.0003 hit=1.0000 ptr=0.9990 maxerr=2.53 gn=0.89 nz=350708 174s
+8400 st1 n=8 T=1/1 mse=0.1821 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.63 gn=0.94 nz=350708 178s
+8600 st1 n=8 T=1/1 mse=0.1980 ce=0.0003 hit=1.0000 ptr=0.9980 maxerr=2.53 gn=0.92 nz=350708 182s
+8800 st1 n=8 T=1/1 mse=0.1824 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=1.34 gn=0.89 nz=350708 185s
+9000 st1 n=8 T=1/1 mse=0.1855 ce=0.0002 hit=1.0000 ptr=0.9980 maxerr=3.10 gn=0.91 nz=350708 189s
+9200 st1 n=8 T=1/1 mse=0.1710 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.39 gn=0.85 nz=350708 193s
+9400 st1 n=8 T=1/1 mse=0.1788 ce=0.0024 hit=0.9990 ptr=1.0000 maxerr=1.38 gn=1.55 nz=350708 197s
+9600 st1 n=8 T=1/1 mse=0.1676 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.23 gn=0.85 nz=350708 201s
+9800 st1 n=8 T=1/1 mse=0.1790 ce=0.0002 hit=1.0000 ptr=1.0000 maxerr=2.02 gn=0.90 nz=350708 205s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2433, last 0.2500
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.1000, last 0.1000
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0153, last 0.0167
+=== 1_4
+0 st1 n=8 T=1/1 mse=1.2352 ce=0.0015 hit=1.0000 ptr=0.9990 maxerr=2.47 gn=6.11 nz=349697 0s
+step 1: keep heads 2 (pointer) and 0 (answer)
+200 st1 n=8 T=1/1 mse=0.5126 ce=0.0019 hit=0.9990 ptr=0.9990 maxerr=2.43 gn=2.47 nz=350708 6s
+400 st1 n=8 T=1/1 mse=0.5219 ce=0.0027 hit=0.9990 ptr=0.9932 maxerr=2.39 gn=2.26 nz=350708 12s
+600 st1 n=8 T=1/1 mse=0.4864 ce=0.0101 hit=0.9990 ptr=0.9902 maxerr=3.35 gn=1.91 nz=350708 16s
+800 st1 n=8 T=1/1 mse=0.5239 ce=0.0083 hit=0.9980 ptr=0.9932 maxerr=2.64 gn=1.81 nz=350708 20s
+1000 st1 n=8 T=1/1 mse=0.5098 ce=0.0060 hit=0.9990 ptr=0.9922 maxerr=2.56 gn=1.94 nz=350708 24s
+1200 st1 n=8 T=1/1 mse=0.5106 ce=0.0453 hit=0.9971 ptr=0.9951 maxerr=2.44 gn=2.11 nz=350708 29s
+1400 st1 n=8 T=1/1 mse=0.4706 ce=0.0337 hit=0.9893 ptr=0.9961 maxerr=2.56 gn=2.41 nz=350708 33s
+1600 st1 n=8 T=1/1 mse=0.5331 ce=0.0748 hit=0.9961 ptr=0.9893 maxerr=3.38 gn=4.27 nz=350708 37s
+1800 st1 n=8 T=1/1 mse=0.4928 ce=0.0427 hit=0.9961 ptr=0.9971 maxerr=2.67 gn=1.87 nz=350708 41s
+2000 st1 n=8 T=1/1 mse=0.4597 ce=0.0919 hit=0.9941 ptr=0.9971 maxerr=2.36 gn=1.93 nz=350708 46s
+2200 st1 n=8 T=1/1 mse=0.4550 ce=0.0337 hit=0.9961 ptr=0.9873 maxerr=3.18 gn=1.75 nz=350708 51s
+2400 st1 n=8 T=1/1 mse=0.4305 ce=0.0289 hit=0.9971 ptr=0.9971 maxerr=2.44 gn=1.80 nz=350708 56s
+2600 st1 n=8 T=1/1 mse=0.4336 ce=0.0214 hit=0.9980 ptr=0.9912 maxerr=2.42 gn=1.80 nz=350708 60s
+2800 st1 n=8 T=1/1 mse=0.4043 ce=0.0041 hit=0.9990 ptr=0.9941 maxerr=2.50 gn=1.43 nz=350708 65s
+3000 st1 n=8 T=1/1 mse=0.3807 ce=0.0125 hit=0.9980 ptr=0.9980 maxerr=2.01 gn=1.43 nz=350708 69s
+3200 st1 n=8 T=1/1 mse=0.3904 ce=0.0036 hit=0.9990 ptr=0.9912 maxerr=2.35 gn=1.47 nz=350708 73s
+3400 st1 n=8 T=1/1 mse=0.4131 ce=0.0118 hit=0.9990 ptr=0.9932 maxerr=2.48 gn=1.64 nz=350708 78s
+3600 st1 n=8 T=1/1 mse=0.4090 ce=0.0438 hit=0.9971 ptr=0.9941 maxerr=3.27 gn=3.55 nz=350708 82s
+3800 st1 n=8 T=1/1 mse=0.3653 ce=0.0113 hit=0.9990 ptr=0.9932 maxerr=2.48 gn=4.39 nz=350708 86s
+4000 st1 n=8 T=1/1 mse=0.3356 ce=0.0025 hit=1.0000 ptr=0.9971 maxerr=2.40 gn=1.44 nz=350708 91s
+4200 st1 n=8 T=1/1 mse=0.3442 ce=0.0082 hit=0.9990 ptr=0.9980 maxerr=2.59 gn=1.43 nz=350708 97s
+4400 st1 n=8 T=1/1 mse=0.3189 ce=0.0041 hit=0.9990 ptr=0.9971 maxerr=2.50 gn=1.40 nz=350708 101s
+4600 st1 n=8 T=1/1 mse=0.3138 ce=0.0026 hit=1.0000 ptr=0.9990 maxerr=2.22 gn=1.34 nz=350708 105s
+4800 st1 n=8 T=1/1 mse=0.3248 ce=0.0055 hit=0.9990 ptr=1.0000 maxerr=2.40 gn=1.32 nz=350708 109s
+5000 st1 n=8 T=1/1 mse=0.3033 ce=0.0403 hit=0.9971 ptr=0.9980 maxerr=2.45 gn=8.15 nz=350708 113s
+5200 st1 n=8 T=1/1 mse=0.3011 ce=0.0088 hit=0.9980 ptr=0.9990 maxerr=3.49 gn=1.44 nz=350708 118s
+5400 st1 n=8 T=1/1 mse=0.2973 ce=0.0010 hit=1.0000 ptr=0.9980 maxerr=2.57 gn=1.29 nz=350708 123s
+5600 st1 n=8 T=1/1 mse=0.2673 ce=0.0009 hit=1.0000 ptr=0.9990 maxerr=2.51 gn=1.21 nz=350708 127s
+5800 st1 n=8 T=1/1 mse=0.2635 ce=0.0052 hit=0.9990 ptr=0.9971 maxerr=2.87 gn=1.25 nz=350708 132s
+6000 st1 n=8 T=1/1 mse=0.2412 ce=0.0009 hit=1.0000 ptr=1.0000 maxerr=1.46 gn=1.12 nz=350708 136s
+6200 st1 n=8 T=1/1 mse=0.2404 ce=0.0011 hit=1.0000 ptr=0.9990 maxerr=1.60 gn=1.20 nz=350708 141s
+6400 st1 n=8 T=1/1 mse=0.2390 ce=0.0012 hit=1.0000 ptr=0.9990 maxerr=2.21 gn=1.20 nz=350708 145s
+6600 st1 n=8 T=1/1 mse=0.2246 ce=0.0009 hit=1.0000 ptr=1.0000 maxerr=2.34 gn=1.13 nz=350708 150s
+6800 st1 n=8 T=1/1 mse=0.2036 ce=0.0008 hit=1.0000 ptr=1.0000 maxerr=1.32 gn=0.98 nz=350708 154s
+7000 st1 n=8 T=1/1 mse=0.2175 ce=0.0013 hit=0.9990 ptr=0.9971 maxerr=2.65 gn=1.13 nz=350708 158s
+7200 st1 n=8 T=1/1 mse=0.2062 ce=0.0011 hit=1.0000 ptr=0.9990 maxerr=2.46 gn=1.06 nz=350708 163s
+7400 st1 n=8 T=1/1 mse=0.2157 ce=0.0009 hit=1.0000 ptr=1.0000 maxerr=2.27 gn=1.06 nz=350708 167s
+7600 st1 n=8 T=1/1 mse=0.1851 ce=0.0003 hit=1.0000 ptr=0.9990 maxerr=1.19 gn=0.95 nz=350708 171s
+7800 st1 n=8 T=1/1 mse=0.1883 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=2.07 gn=0.94 nz=350708 176s
+8000 st1 n=8 T=1/1 mse=0.1866 ce=0.0009 hit=1.0000 ptr=0.9990 maxerr=1.50 gn=0.98 nz=350708 180s
+8200 st1 n=8 T=1/1 mse=0.1711 ce=0.0003 hit=1.0000 ptr=0.9990 maxerr=1.20 gn=0.89 nz=350708 185s
+8400 st1 n=8 T=1/1 mse=0.1855 ce=0.0007 hit=1.0000 ptr=0.9990 maxerr=2.63 gn=0.94 nz=350708 189s
+8600 st1 n=8 T=1/1 mse=0.1846 ce=0.0005 hit=1.0000 ptr=0.9990 maxerr=2.47 gn=0.93 nz=350708 194s
+8800 st1 n=8 T=1/1 mse=0.1753 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.97 gn=0.91 nz=350708 198s
+9000 st1 n=8 T=1/1 mse=0.1693 ce=0.0053 hit=0.9990 ptr=1.0000 maxerr=1.53 gn=1.00 nz=350708 203s
+9200 st1 n=8 T=1/1 mse=0.1575 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.35 gn=0.78 nz=350708 208s
+9400 st1 n=8 T=1/1 mse=0.1558 ce=0.0002 hit=1.0000 ptr=0.9980 maxerr=2.49 gn=0.79 nz=350708 212s
+9600 st1 n=8 T=1/1 mse=0.1716 ce=0.0003 hit=1.0000 ptr=0.9980 maxerr=3.03 gn=6.82 nz=350708 218s
+9800 st1 n=8 T=1/1 mse=0.1534 ce=0.0003 hit=1.0000 ptr=0.9990 maxerr=2.43 gn=0.82 nz=350708 222s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2480, last 0.2500
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.0993, last 0.1000
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0140, last 0.0167
+=== 1_5
+0 st1 n=8 T=1/1 mse=1.1025 ce=0.0008 hit=1.0000 ptr=0.9980 maxerr=2.23 gn=5.38 nz=349690 0s
+step 1: keep heads 2 (pointer) and 0 (answer)
+200 st1 n=8 T=1/1 mse=0.4667 ce=0.0102 hit=0.9980 ptr=0.9951 maxerr=2.40 gn=20.35 nz=350697 5s
+400 st1 n=8 T=1/1 mse=0.4490 ce=0.0099 hit=0.9990 ptr=0.9932 maxerr=2.60 gn=1.98 nz=350697 10s
+600 st1 n=8 T=1/1 mse=0.5073 ce=0.0289 hit=0.9971 ptr=0.9971 maxerr=2.70 gn=4.03 nz=350697 14s
+800 st1 n=8 T=1/1 mse=0.5156 ce=0.0374 hit=0.9971 ptr=0.9971 maxerr=2.51 gn=2.08 nz=350697 19s
+1000 st1 n=8 T=1/1 mse=0.4728 ce=0.0077 hit=0.9971 ptr=0.9902 maxerr=2.55 gn=1.83 nz=350697 23s
+1200 st1 n=8 T=1/1 mse=0.5354 ce=0.0609 hit=0.9941 ptr=0.9912 maxerr=2.64 gn=2.32 nz=350697 27s
+1400 st1 n=8 T=1/1 mse=0.4954 ce=0.0427 hit=0.9961 ptr=0.9951 maxerr=2.49 gn=1.91 nz=350697 31s
+1600 st1 n=8 T=1/1 mse=0.4652 ce=0.0054 hit=0.9990 ptr=0.9922 maxerr=2.76 gn=1.76 nz=350697 36s
+1800 st1 n=8 T=1/1 mse=0.4569 ce=0.0220 hit=0.9961 ptr=0.9980 maxerr=2.18 gn=2.04 nz=350697 40s
+2000 st1 n=8 T=1/1 mse=0.4240 ce=0.0205 hit=0.9990 ptr=0.9961 maxerr=2.57 gn=1.60 nz=350697 44s
+2200 st1 n=8 T=1/1 mse=0.4629 ce=0.0178 hit=0.9990 ptr=0.9971 maxerr=2.40 gn=1.72 nz=350697 48s
+2400 st1 n=8 T=1/1 mse=0.4252 ce=0.0049 hit=0.9980 ptr=0.9980 maxerr=2.77 gn=1.65 nz=350697 53s
+2600 st1 n=8 T=1/1 mse=0.4281 ce=0.0193 hit=0.9990 ptr=0.9951 maxerr=2.43 gn=1.74 nz=350697 58s
+2800 st1 n=8 T=1/1 mse=0.4217 ce=0.1252 hit=0.9932 ptr=0.9971 maxerr=2.57 gn=2.14 nz=350708 64s
+3000 st1 n=8 T=1/1 mse=0.4128 ce=0.0255 hit=0.9980 ptr=0.9941 maxerr=2.58 gn=1.65 nz=350708 68s
+3200 st1 n=8 T=1/1 mse=0.3787 ce=0.0140 hit=0.9971 ptr=0.9941 maxerr=2.49 gn=2.40 nz=350708 74s
+3400 st1 n=8 T=1/1 mse=0.3667 ce=0.0174 hit=0.9990 ptr=0.9971 maxerr=2.37 gn=2.77 nz=350708 79s
+3600 st1 n=8 T=1/1 mse=0.3397 ce=0.0022 hit=1.0000 ptr=0.9990 maxerr=2.38 gn=1.39 nz=350708 83s
+3800 st1 n=8 T=1/1 mse=0.3281 ce=0.0127 hit=0.9980 ptr=0.9980 maxerr=2.54 gn=1.46 nz=350708 88s
+4000 st1 n=8 T=1/1 mse=0.3544 ce=0.0373 hit=0.9971 ptr=0.9961 maxerr=2.39 gn=2.15 nz=350708 93s
+4200 st1 n=8 T=1/1 mse=0.3144 ce=0.0043 hit=0.9990 ptr=0.9990 maxerr=2.15 gn=1.53 nz=350708 98s
+4400 st1 n=8 T=1/1 mse=0.3228 ce=0.0570 hit=0.9961 ptr=0.9951 maxerr=2.50 gn=1.63 nz=350708 102s
+4600 st1 n=8 T=1/1 mse=0.2999 ce=0.0021 hit=1.0000 ptr=0.9961 maxerr=2.27 gn=1.38 nz=350708 106s
+4800 st1 n=8 T=1/1 mse=0.3000 ce=0.0082 hit=0.9990 ptr=0.9980 maxerr=2.64 gn=1.30 nz=350708 110s
+5000 st1 n=8 T=1/1 mse=0.2709 ce=0.0020 hit=1.0000 ptr=0.9971 maxerr=2.21 gn=1.33 nz=350708 115s
+5200 st1 n=8 T=1/1 mse=0.2642 ce=0.0015 hit=1.0000 ptr=0.9990 maxerr=2.28 gn=1.33 nz=350708 119s
+5400 st1 n=8 T=1/1 mse=0.2581 ce=0.0291 hit=0.9971 ptr=0.9961 maxerr=2.51 gn=1.28 nz=350708 124s
+5600 st1 n=8 T=1/1 mse=0.2518 ce=0.0119 hit=0.9980 ptr=0.9971 maxerr=2.41 gn=1.42 nz=350708 128s
+5800 st1 n=8 T=1/1 mse=0.2403 ce=0.0019 hit=1.0000 ptr=0.9990 maxerr=2.21 gn=1.25 nz=350708 133s
+6000 st1 n=8 T=1/1 mse=0.2340 ce=0.0120 hit=0.9990 ptr=1.0000 maxerr=2.21 gn=1.18 nz=350708 137s
+6200 st1 n=8 T=1/1 mse=0.2255 ce=0.0168 hit=0.9980 ptr=1.0000 maxerr=2.02 gn=1.33 nz=350708 142s
+6400 st1 n=8 T=1/1 mse=0.2032 ce=0.0012 hit=1.0000 ptr=0.9990 maxerr=2.43 gn=1.04 nz=350708 147s
+6600 st1 n=8 T=1/1 mse=0.2094 ce=0.0324 hit=0.9990 ptr=0.9980 maxerr=2.19 gn=1.47 nz=350708 151s
+6800 st1 n=8 T=1/1 mse=0.1983 ce=0.0009 hit=1.0000 ptr=0.9990 maxerr=2.32 gn=1.10 nz=350708 156s
+7000 st1 n=8 T=1/1 mse=0.1978 ce=0.0008 hit=1.0000 ptr=0.9990 maxerr=2.39 gn=0.97 nz=350708 162s
+7200 st1 n=8 T=1/1 mse=0.1691 ce=0.0006 hit=1.0000 ptr=1.0000 maxerr=1.24 gn=0.94 nz=350708 166s
+7400 st1 n=8 T=1/1 mse=0.1884 ce=0.0189 hit=0.9990 ptr=0.9990 maxerr=2.03 gn=1.17 nz=350708 171s
+7600 st1 n=8 T=1/1 mse=0.1710 ce=0.0262 hit=0.9990 ptr=1.0000 maxerr=2.00 gn=1.06 nz=350708 176s
+7800 st1 n=8 T=1/1 mse=0.1680 ce=0.0013 hit=1.0000 ptr=0.9990 maxerr=2.52 gn=0.97 nz=350708 180s
+8000 st1 n=8 T=1/1 mse=0.1657 ce=0.0006 hit=1.0000 ptr=0.9990 maxerr=1.46 gn=0.91 nz=350708 185s
+8200 st1 n=8 T=1/1 mse=0.1783 ce=0.0007 hit=1.0000 ptr=0.9971 maxerr=2.18 gn=0.95 nz=350708 191s
+8400 st1 n=8 T=1/1 mse=0.1569 ce=0.0005 hit=1.0000 ptr=0.9990 maxerr=2.55 gn=0.86 nz=350708 195s
+8600 st1 n=8 T=1/1 mse=0.1601 ce=0.0006 hit=1.0000 ptr=0.9990 maxerr=2.40 gn=0.92 nz=350708 200s
+8800 st1 n=8 T=1/1 mse=0.1560 ce=0.0042 hit=0.9990 ptr=1.0000 maxerr=1.56 gn=1.40 nz=350708 204s
+9000 st1 n=8 T=1/1 mse=0.1571 ce=0.0004 hit=1.0000 ptr=1.0000 maxerr=1.58 gn=0.79 nz=350708 209s
+9200 st1 n=8 T=1/1 mse=0.1460 ce=0.0005 hit=1.0000 ptr=0.9990 maxerr=2.34 gn=0.78 nz=350708 214s
+9400 st1 n=8 T=1/1 mse=0.1550 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.28 gn=0.82 nz=350708 218s
+9600 st1 n=8 T=1/1 mse=0.1580 ce=0.0087 hit=0.9990 ptr=0.9980 maxerr=2.58 gn=1.00 nz=350708 223s
+9800 st1 n=8 T=1/1 mse=0.1522 ce=0.0061 hit=0.9990 ptr=1.0000 maxerr=2.22 gn=0.88 nz=350708 227s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2480, last 0.2500
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.0987, last 0.1000
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0147, last 0.0167
+=== 1_6
+0 st1 n=8 T=1/1 mse=1.0227 ce=0.0012 hit=1.0000 ptr=0.9990 maxerr=2.44 gn=4.97 nz=349526 0s
+step 1: keep heads 2 (pointer) and 0 (answer)
+200 st1 n=8 T=1/1 mse=0.4190 ce=0.0605 hit=0.9971 ptr=0.9951 maxerr=2.45 gn=4.66 nz=350692 4s
+400 st1 n=8 T=1/1 mse=0.4227 ce=0.0603 hit=0.9971 ptr=0.9980 maxerr=2.50 gn=2.05 nz=350692 8s
+600 st1 n=8 T=1/1 mse=0.4225 ce=0.0039 hit=0.9990 ptr=0.9941 maxerr=2.48 gn=1.82 nz=350692 13s
+800 st1 n=8 T=1/1 mse=0.4201 ce=0.0011 hit=1.0000 ptr=0.9941 maxerr=2.60 gn=1.79 nz=350692 17s
+1000 st1 n=8 T=1/1 mse=0.4417 ce=0.0204 hit=0.9971 ptr=0.9932 maxerr=2.53 gn=1.82 nz=350692 21s
+1200 st1 n=8 T=1/1 mse=0.4752 ce=0.0164 hit=0.9980 ptr=0.9951 maxerr=2.96 gn=2.09 nz=350692 25s
+1400 st1 n=8 T=1/1 mse=0.4438 ce=0.0629 hit=0.9971 ptr=0.9971 maxerr=2.42 gn=1.98 nz=350692 30s
+1600 st1 n=8 T=1/1 mse=0.4490 ce=0.0329 hit=0.9961 ptr=0.9961 maxerr=2.81 gn=2.03 nz=350692 34s
+1800 st1 n=8 T=1/1 mse=0.4625 ce=0.0112 hit=0.9980 ptr=0.9951 maxerr=2.44 gn=1.81 nz=350692 38s
+2000 st1 n=8 T=1/1 mse=0.4141 ce=0.0175 hit=0.9990 ptr=0.9932 maxerr=3.21 gn=1.56 nz=350708 43s
+2200 st1 n=8 T=1/1 mse=0.4431 ce=0.0129 hit=0.9971 ptr=0.9961 maxerr=2.50 gn=2.87 nz=350708 47s
+2400 st1 n=8 T=1/1 mse=0.4077 ce=0.0020 hit=1.0000 ptr=0.9961 maxerr=2.27 gn=1.55 nz=350708 52s
+2600 st1 n=8 T=1/1 mse=0.3965 ce=0.0161 hit=0.9980 ptr=0.9912 maxerr=3.66 gn=1.73 nz=350708 57s
+2800 st1 n=8 T=1/1 mse=0.4094 ce=0.0606 hit=0.9932 ptr=0.9932 maxerr=2.67 gn=1.96 nz=350708 61s
+3000 st1 n=8 T=1/1 mse=0.3725 ce=0.0047 hit=0.9990 ptr=0.9971 maxerr=2.89 gn=1.59 nz=350708 66s
+3200 st1 n=8 T=1/1 mse=0.3666 ce=0.0390 hit=0.9990 ptr=0.9961 maxerr=2.43 gn=1.60 nz=350708 70s
+3400 st1 n=8 T=1/1 mse=0.3473 ce=0.0084 hit=0.9980 ptr=0.9941 maxerr=2.27 gn=2.44 nz=350708 75s
+3600 st1 n=8 T=1/1 mse=0.3813 ce=0.0149 hit=0.9980 ptr=0.9980 maxerr=2.39 gn=1.61 nz=350708 80s
+3800 st1 n=8 T=1/1 mse=0.3569 ce=0.0166 hit=0.9980 ptr=0.9971 maxerr=2.49 gn=1.76 nz=350708 84s
+4000 st1 n=8 T=1/1 mse=0.3329 ce=0.0719 hit=0.9941 ptr=0.9951 maxerr=2.86 gn=1.82 nz=350708 89s
+4200 st1 n=8 T=1/1 mse=0.3050 ce=0.0147 hit=0.9990 ptr=0.9971 maxerr=2.08 gn=2.51 nz=350708 93s
+4400 st1 n=8 T=1/1 mse=0.3141 ce=0.0019 hit=1.0000 ptr=0.9990 maxerr=2.35 gn=1.41 nz=350708 98s
+4600 st1 n=8 T=1/1 mse=0.3119 ce=0.0015 hit=1.0000 ptr=0.9990 maxerr=2.29 gn=1.46 nz=350708 102s
+4800 st1 n=8 T=1/1 mse=0.2826 ce=0.0548 hit=0.9980 ptr=0.9961 maxerr=2.30 gn=8.76 nz=350708 106s
+5000 st1 n=8 T=1/1 mse=0.2541 ce=0.0132 hit=0.9980 ptr=0.9990 maxerr=2.98 gn=1.59 nz=350708 111s
+5200 st1 n=8 T=1/1 mse=0.2467 ce=0.0446 hit=0.9980 ptr=0.9961 maxerr=2.67 gn=1.41 nz=350708 117s
+5400 st1 n=8 T=1/1 mse=0.2631 ce=0.0025 hit=1.0000 ptr=0.9951 maxerr=2.72 gn=1.41 nz=350708 122s
+5600 st1 n=8 T=1/1 mse=0.2374 ce=0.0024 hit=0.9990 ptr=0.9951 maxerr=3.11 gn=1.16 nz=350708 127s
+5800 st1 n=8 T=1/1 mse=0.2305 ce=0.0015 hit=1.0000 ptr=1.0000 maxerr=1.76 gn=1.26 nz=350708 131s
+6000 st1 n=8 T=1/1 mse=0.2185 ce=0.0012 hit=1.0000 ptr=1.0000 maxerr=1.48 gn=1.11 nz=350708 135s
+6200 st1 n=8 T=1/1 mse=0.2231 ce=0.0059 hit=0.9990 ptr=0.9980 maxerr=2.37 gn=1.27 nz=350708 140s
+6400 st1 n=8 T=1/1 mse=0.2244 ce=0.0010 hit=1.0000 ptr=0.9990 maxerr=2.37 gn=1.24 nz=350708 144s
+6600 st1 n=8 T=1/1 mse=0.2057 ce=0.0006 hit=1.0000 ptr=1.0000 maxerr=2.45 gn=1.02 nz=350708 148s
+6800 st1 n=8 T=1/1 mse=0.1874 ce=0.0010 hit=1.0000 ptr=0.9990 maxerr=2.63 gn=1.03 nz=350708 153s
+7000 st1 n=8 T=1/1 mse=0.1989 ce=0.0030 hit=0.9990 ptr=0.9961 maxerr=2.67 gn=4.10 nz=350708 157s
+7200 st1 n=8 T=1/1 mse=0.1844 ce=0.0013 hit=1.0000 ptr=0.9990 maxerr=1.60 gn=1.02 nz=350708 161s
+7400 st1 n=8 T=1/1 mse=0.1665 ce=0.0013 hit=1.0000 ptr=0.9990 maxerr=2.13 gn=0.98 nz=350708 166s
+7600 st1 n=8 T=1/1 mse=0.1729 ce=0.0315 hit=0.9990 ptr=0.9990 maxerr=2.16 gn=4.14 nz=350708 170s
+7800 st1 n=8 T=1/1 mse=0.1714 ce=0.0005 hit=1.0000 ptr=0.9980 maxerr=2.45 gn=0.93 nz=350708 175s
+8000 st1 n=8 T=1/1 mse=0.1700 ce=0.0056 hit=0.9990 ptr=0.9990 maxerr=1.87 gn=1.03 nz=350708 179s
+8200 st1 n=8 T=1/1 mse=0.1597 ce=0.0004 hit=1.0000 ptr=0.9990 maxerr=2.38 gn=0.90 nz=350708 184s
+8400 st1 n=8 T=1/1 mse=0.1613 ce=0.0005 hit=1.0000 ptr=0.9990 maxerr=2.51 gn=0.90 nz=350708 188s
+8600 st1 n=8 T=1/1 mse=0.1493 ce=0.0011 hit=0.9990 ptr=0.9990 maxerr=2.17 gn=0.91 nz=350708 193s
+8800 st1 n=8 T=1/1 mse=0.1495 ce=0.0005 hit=1.0000 ptr=1.0000 maxerr=1.30 gn=0.86 nz=350708 197s
+9000 st1 n=8 T=1/1 mse=0.1520 ce=0.0003 hit=1.0000 ptr=0.9990 maxerr=2.34 gn=0.82 nz=350708 202s
+9200 st1 n=8 T=1/1 mse=0.1438 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.40 gn=0.80 nz=350708 206s
+9400 st1 n=8 T=1/1 mse=0.1388 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=1.34 gn=0.74 nz=350708 211s
+9600 st1 n=8 T=1/1 mse=0.1325 ce=0.0004 hit=1.0000 ptr=0.9990 maxerr=2.25 gn=0.73 nz=350708 217s
+9800 st1 n=8 T=1/1 mse=0.1529 ce=0.0003 hit=1.0000 ptr=1.0000 maxerr=1.45 gn=0.78 nz=350708 223s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2380, last 0.2500
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.0960, last 0.1000
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0133, last 0.0167
+=== 2
+0 st1 n=8 T=1/1 mse=5.9875 ce=0.0016 hit=1.0000 ptr=1.0000 maxerr=1.90 gn=5.67 nz=349484 0s
+step 1: keep heads 2 (pointer) and 0 (answer)
+200 st1 n=8 T=1/1 mse=1.5758 ce=0.0007 hit=1.0000 ptr=1.0000 maxerr=2.39 gn=1.45 nz=305768 5s
+400 st1 n=8 T=1/1 mse=1.1509 ce=0.0016 hit=0.9990 ptr=0.9951 maxerr=2.41 gn=1.51 nz=300153 12s
+600 st1 n=8 T=1/1 mse=1.0066 ce=0.0005 hit=1.0000 ptr=0.9971 maxerr=2.35 gn=1.32 nz=290054 17s
+800 st1 n=8 T=1/1 mse=0.9626 ce=0.0116 hit=0.9980 ptr=0.9971 maxerr=2.32 gn=2.06 nz=276624 23s
+1000 st1 n=8 T=1/1 mse=0.8816 ce=0.0004 hit=1.0000 ptr=0.9980 maxerr=2.32 gn=1.40 nz=271312 31s
+1200 st1 n=8 T=1/1 mse=0.7912 ce=0.0044 hit=0.9990 ptr=0.9961 maxerr=2.24 gn=1.44 nz=268142 37s
+1400 st1 n=8 T=1/1 mse=0.7167 ce=0.0002 hit=1.0000 ptr=0.9941 maxerr=2.32 gn=1.39 nz=262578 42s
+1600 st1 n=8 T=1/1 mse=0.6707 ce=0.0002 hit=1.0000 ptr=0.9971 maxerr=2.25 gn=1.22 nz=256013 47s
+1800 st1 n=8 T=1/1 mse=0.6038 ce=0.0009 hit=1.0000 ptr=0.9990 maxerr=2.36 gn=1.25 nz=250142 52s
+2000 st1 n=8 T=1/1 mse=0.5793 ce=0.0004 hit=1.0000 ptr=0.9980 maxerr=2.21 gn=1.22 nz=245812 58s
+2200 st1 n=8 T=1/1 mse=0.5031 ce=0.0001 hit=1.0000 ptr=0.9951 maxerr=2.35 gn=1.28 nz=238976 66s
+2400 st1 n=8 T=1/1 mse=0.4808 ce=0.0010 hit=0.9990 ptr=0.9971 maxerr=2.41 gn=1.30 nz=234640 71s
+2600 st1 n=8 T=1/1 mse=0.4423 ce=0.0047 hit=0.9990 ptr=0.9961 maxerr=2.07 gn=1.36 nz=245319 76s
+2800 st1 n=8 T=1/1 mse=0.4080 ce=0.0012 hit=0.9990 ptr=0.9990 maxerr=2.25 gn=1.28 nz=233441 81s
+3000 st1 n=8 T=1/1 mse=0.3900 ce=0.0002 hit=1.0000 ptr=0.9961 maxerr=2.43 gn=1.17 nz=233455 86s
+3200 st1 n=8 T=1/1 mse=0.3741 ce=0.0002 hit=1.0000 ptr=0.9971 maxerr=2.26 gn=1.25 nz=226244 92s
+3400 st1 n=8 T=1/1 mse=0.3537 ce=0.0001 hit=1.0000 ptr=0.9990 maxerr=2.27 gn=1.09 nz=236964 97s
+3600 st1 n=8 T=1/1 mse=0.3532 ce=0.0001 hit=1.0000 ptr=0.9980 maxerr=2.32 gn=1.12 nz=238654 102s
+3800 st1 n=8 T=1/1 mse=0.3408 ce=0.0002 hit=1.0000 ptr=0.9941 maxerr=2.15 gn=1.21 nz=238932 107s
+4000 st1 n=8 T=1/1 mse=0.3333 ce=0.0022 hit=0.9990 ptr=0.9941 maxerr=2.16 gn=1.55 nz=233157 112s
+4200 st1 n=8 T=1/1 mse=0.3293 ce=0.0001 hit=1.0000 ptr=0.9990 maxerr=2.13 gn=1.09 nz=235359 117s
+4400 st1 n=8 T=1/1 mse=0.3356 ce=0.0001 hit=1.0000 ptr=0.9961 maxerr=2.08 gn=1.14 nz=233095 122s
+4600 st1 n=8 T=1/1 mse=0.3255 ce=0.0009 hit=0.9990 ptr=0.9980 maxerr=2.29 gn=1.17 nz=231128 128s
+4800 st1 n=8 T=1/1 mse=0.3264 ce=0.0005 hit=1.0000 ptr=0.9971 maxerr=2.47 gn=1.13 nz=234849 133s
+5000 st1 n=8 T=1/1 mse=0.3128 ce=0.0007 hit=1.0000 ptr=0.9980 maxerr=2.37 gn=1.11 nz=233310 139s
+5200 st1 n=8 T=1/1 mse=0.3063 ce=0.0046 hit=0.9990 ptr=0.9980 maxerr=2.30 gn=1.32 nz=233859 144s
+5400 st1 n=8 T=1/1 mse=0.3098 ce=0.0073 hit=0.9980 ptr=0.9980 maxerr=2.38 gn=1.48 nz=235935 149s
+5600 st1 n=8 T=1/1 mse=0.3193 ce=0.0003 hit=1.0000 ptr=0.9971 maxerr=2.28 gn=0.96 nz=227895 154s
+5800 st1 n=8 T=1/1 mse=0.2918 ce=0.0001 hit=1.0000 ptr=0.9961 maxerr=1.99 gn=0.98 nz=237941 158s
+6000 st1 n=8 T=1/1 mse=0.2969 ce=0.0012 hit=0.9990 ptr=0.9941 maxerr=2.28 gn=1.33 nz=234503 165s
+6200 st1 n=8 T=1/1 mse=0.2930 ce=0.0002 hit=1.0000 ptr=0.9990 maxerr=2.22 gn=0.92 nz=236739 170s
+6400 st1 n=8 T=1/1 mse=0.2851 ce=0.0062 hit=0.9990 ptr=0.9961 maxerr=2.20 gn=1.51 nz=234030 175s
+6600 st1 n=8 T=1/1 mse=0.2751 ce=0.0002 hit=1.0000 ptr=0.9951 maxerr=2.26 gn=0.97 nz=240282 180s
+6800 st1 n=8 T=1/1 mse=0.2767 ce=0.0013 hit=0.9990 ptr=0.9932 maxerr=2.26 gn=1.13 nz=242416 185s
+7000 st1 n=8 T=1/1 mse=0.2786 ce=0.0001 hit=1.0000 ptr=0.9980 maxerr=2.13 gn=0.90 nz=234841 193s
+7200 st1 n=8 T=1/1 mse=0.2668 ce=0.0001 hit=1.0000 ptr=0.9971 maxerr=2.36 gn=0.92 nz=236237 199s
+7400 st1 n=8 T=1/1 mse=0.2917 ce=0.0008 hit=1.0000 ptr=0.9941 maxerr=1.78 gn=1.09 nz=234055 204s
+7600 st1 n=8 T=1/1 mse=0.2754 ce=0.0001 hit=1.0000 ptr=0.9941 maxerr=2.34 gn=0.87 nz=236496 209s
+7800 st1 n=8 T=1/1 mse=0.2635 ce=0.0002 hit=1.0000 ptr=0.9980 maxerr=2.27 gn=0.86 nz=236744 215s
+8000 st1 n=8 T=1/1 mse=0.2606 ce=0.0001 hit=1.0000 ptr=0.9980 maxerr=2.41 gn=0.75 nz=243160 219s
+8200 st1 n=8 T=1/1 mse=0.2559 ce=0.0001 hit=1.0000 ptr=0.9980 maxerr=2.34 gn=0.77 nz=239582 224s
+8400 st1 n=8 T=1/1 mse=0.2628 ce=0.0022 hit=0.9990 ptr=0.9961 maxerr=2.50 gn=1.08 nz=248538 230s
+8600 st1 n=8 T=1/1 mse=0.2763 ce=0.0014 hit=0.9990 ptr=0.9980 maxerr=2.43 gn=1.22 nz=239661 236s
+8800 st1 n=8 T=1/1 mse=0.2638 ce=0.0001 hit=1.0000 ptr=0.9932 maxerr=2.38 gn=0.96 nz=245811 242s
+rounded, noise-free, n=4: worst accuracy over loops 1..64 = 0.2573, last 0.2573
+rounded, noise-free, n=10: worst accuracy over loops 1..64 = 0.1153, last 0.1153
+rounded, noise-free, n=60: worst accuracy over loops 1..64 = 0.0167, last 0.0187
+=== 3_1
+kept heads: pointer 2 answer 0 | hidden units 435 of 896 | x rows zeroed, largest was 0.515625
+0 h=0.250 bad 20/18/4/34 p 36.08 r 5.43 k 4.47 s 5.10 worst/h=36.077 cert=6.9367 gap=5.32 N0=0.00 read=3.04 hit=1.0000 gn=42.87 nz=13729 0s
+300 h=0.250 bad 0/5/2/1 p 0.94 r 1.96 k 1.28 s 1.01 worst/h=1.959 cert=0.4195 gap=7.18 N0=0.00 read=2.98 hit=1.0000 gn=18.03 nz=13681 16s
+600 h=0.250 bad 0/5/0/3 p 0.88 r 1.64 k 0.82 s 1.37 worst/h=1.644 cert=0.3067 gap=9.17 N0=0.00 read=2.95 hit=0.9980 gn=20.59 nz=13993 29s
+900 h=0.250 bad 0/5/0/3 p 0.70 r 1.57 k 0.77 s 1.91 worst/h=1.909 cert=0.3379 gap=9.91 N0=0.00 read=2.93 hit=1.0000 gn=16.90 nz=14400 44s
+1200 h=0.250 bad 0/4/1/1 p 0.53 r 1.52 k 1.71 s 1.20 worst/h=1.712 cert=0.2718 gap=9.82 N0=0.00 read=2.88 hit=1.0000 gn=22.40 nz=14833 59s
+1500 h=0.250 bad 0/5/1/3 p 0.45 r 1.46 k 2.79 s 1.11 worst/h=2.791 cert=0.3198 gap=9.92 N0=0.00 read=2.84 hit=0.9980 gn=15.45 nz=14862 75s
+1800 h=0.250 bad 0/4/1/3 p 0.52 r 1.45 k 2.46 s 1.65 worst/h=2.461 cert=0.2868 gap=9.94 N0=0.00 read=2.80 hit=0.9961 gn=20.61 nz=14941 90s
+2100 h=0.250 bad 0/4/1/3 p 0.61 r 1.37 k 1.09 s 1.55 worst/h=1.548 cert=0.2088 gap=9.90 N0=0.00 read=2.81 hit=0.9980 gn=17.71 nz=15936 105s
+2400 h=0.250 bad 1/5/1/2 p 1.01 r 1.31 k 2.20 s 1.29 worst/h=2.198 cert=0.2748 gap=9.90 N0=0.00 read=2.82 hit=1.0000 gn=19.14 nz=16047 118s
+2700 h=0.250 bad 1/4/1/2 p 1.28 r 1.29 k 1.32 s 1.38 worst/h=1.380 cert=0.2402 gap=10.00 N0=0.00 read=2.80 hit=0.9980 gn=19.87 nz=16487 131s
+3000 h=0.250 bad 0/2/1/0 p 0.60 r 1.08 k 1.56 s 0.73 worst/h=1.556 cert=0.1429 gap=9.99 N0=0.00 read=2.80 hit=0.9980 gn=16.44 nz=16154 144s
+3300 h=0.250 bad 0/0/1/1 p 0.36 r 0.99 k 1.33 s 1.29 worst/h=1.331 cert=0.1325 gap=9.97 N0=0.00 read=2.81 hit=1.0000 gn=20.02 nz=17168 156s
+3600 h=0.250 bad 0/2/0/0 p 0.12 r 1.20 k 0.87 s 0.51 worst/h=1.197 cert=0.1398 gap=9.97 N0=0.00 read=2.81 hit=0.9980 gn=12.37 nz=15410 172s
+3900 h=0.250 bad 1/1/0/0 p 1.28 r 1.16 k 0.94 s 0.32 worst/h=1.281 cert=0.0728 gap=9.97 N0=0.00 read=2.81 hit=1.0000 gn=16.81 nz=15618 187s
+4200 h=0.250 bad 0/1/0/0 p 0.28 r 1.17 k 0.73 s 0.12 worst/h=1.167 cert=0.0834 gap=9.99 N0=0.00 read=2.82 hit=1.0000 gn=21.30 nz=16491 199s
+4500 h=0.250 bad 0/1/0/0 p 0.83 r 1.17 k 0.82 s 0.12 worst/h=1.168 cert=0.0754 gap=9.99 N0=0.00 read=2.82 hit=1.0000 gn=24.04 nz=18588 211s
+4800 h=0.250 bad 0/1/1/0 p 0.06 r 1.13 k 1.21 s 0.55 worst/h=1.205 cert=0.1112 gap=10.02 N0=0.00 read=2.83 hit=0.9980 gn=19.19 nz=6064 223s
+5100 h=0.250 bad 0/0/0/0 p 0.07 r 0.83 k 0.54 s 0.49 worst/h=0.827 cert=0.0445 gap=9.98 N0=0.00 read=2.85 hit=0.9980 gn=16.82 nz=5922 235s
+rounding starts at 5101
+5400 h=0.250 bad 0/1/0/0 p 0.16 r 1.06 k 0.54 s 0.46 worst/h=1.061 cert=0.0465 gap=9.98 N0=0.00 read=2.85 hit=1.0000 gn=8.70 nz=5870 246s
+5700 h=0.250 bad 0/0/0/0 p 0.78 r 0.68 k 0.52 s 0.47 worst/h=0.784 cert=0.0293 gap=10.00 N0=0.00 read=2.85 hit=0.9961 gn=27.36 nz=5819 257s
+5999 h=0.250 bad 0/1/0/0 p 0.17 r 1.06 k 0.48 s 0.36 worst/h=1.056 cert=0.0584 gap=9.99 N0=0.00 read=2.85 hit=1.0000 gn=13.05 nz=5809 269s
+rounding moved no weight by more than 0.00049 (grid 0.0009765625)
+rounded: worst entry / h over 4000 sign patterns = 1.6856 (must stay below 1), gap 10.00, N0 0.000 0.000, readout 2.85
+rounded n=10: worst accuracy over loops 1.0000
+rounded n=60: worst accuracy over loops 1.0000
+=== 4_1
+kept heads: pointer 0 answer 1 | hidden units 404 of 835 | x rows zeroed, largest was 0.0
+0 h=0.250 bad 0/1/0/0 p 0.16 r 1.06 k 0.56 s 0.47 worst/h=1.062 cert=0.0303 gap=10.00 N0=0.00 read=2.85 hit=1.0000 gn=6.13 nz=4951 0s
+125 h=0.250 bad 0/0/0/0 p 0.09 r 0.75 k 0.41 s 0.31 worst/h=0.755 cert=0.0167 gap=9.98 N0=0.00 read=2.86 hit=1.0000 gn=8.62 nz=4951 4s
+250 h=0.250 bad 0/0/0/0 p 0.11 r 0.94 k 0.48 s 0.12 worst/h=0.940 cert=0.0229 gap=9.96 N0=0.00 read=2.86 hit=0.9980 gn=7.84 nz=4948 8s
+375 h=0.250 bad 0/0/0/0 p 0.09 r 0.90 k 0.68 s 0.08 worst/h=0.900 cert=0.0209 gap=9.99 N0=0.00 read=2.84 hit=1.0000 gn=16.42 nz=4936 12s
+500 h=0.250 bad 0/0/0/0 p 0.08 r 0.82 k 0.54 s 0.06 worst/h=0.821 cert=0.0105 gap=9.95 N0=0.00 read=2.85 hit=0.9961 gn=6.22 nz=4931 16s
+625 h=0.250 bad 0/0/0/0 p 0.28 r 0.77 k 0.57 s 0.03 worst/h=0.772 cert=0.0129 gap=9.99 N0=0.00 read=2.83 hit=0.9980 gn=5.31 nz=4907 20s
+750 h=0.250 bad 0/0/0/0 p 0.20 r 0.73 k 0.58 s 0.05 worst/h=0.730 cert=0.0113 gap=9.98 N0=0.00 read=2.83 hit=0.9980 gn=6.65 nz=4880 24s
+875 h=0.250 bad 0/0/0/0 p 0.19 r 0.69 k 0.65 s 0.03 worst/h=0.690 cert=0.0084 gap=9.99 N0=0.00 read=2.83 hit=1.0000 gn=4.94 nz=4886 29s
+1000 h=0.250 bad 0/0/0/0 p 0.22 r 0.65 k 0.57 s 0.03 worst/h=0.654 cert=0.0049 gap=9.98 N0=0.00 read=2.83 hit=1.0000 gn=4.92 nz=4515 33s
+rounding starts at 1001
+1125 h=0.250 bad 0/0/0/0 p 0.43 r 0.64 k 0.60 s 0.04 worst/h=0.643 cert=0.0034 gap=10.00 N0=0.00 read=2.83 hit=0.9961 gn=13.37 nz=4500 37s
+1250 h=0.250 bad 0/0/0/0 p 0.17 r 0.63 k 0.59 s 0.03 worst/h=0.633 cert=0.0035 gap=9.99 N0=0.00 read=2.83 hit=1.0000 gn=5.82 nz=4485 41s
+1375 h=0.250 bad 0/0/0/0 p 0.21 r 0.63 k 0.59 s 0.03 worst/h=0.628 cert=0.0034 gap=9.99 N0=0.00 read=2.82 hit=1.0000 gn=7.15 nz=4478 45s
+1500 h=0.250 bad 0/0/0/0 p 0.20 r 0.62 k 0.58 s 0.03 worst/h=0.624 cert=0.0024 gap=9.99 N0=0.00 read=2.82 hit=0.9980 gn=4.44 nz=4473 50s
+1625 h=0.250 bad 0/0/0/0 p 0.21 r 0.64 k 0.58 s 0.03 worst/h=0.644 cert=0.0052 gap=10.00 N0=0.00 read=2.82 hit=1.0000 gn=5.31 nz=4472 54s
+rounding moved no weight by more than 0.00049 (grid 0.0009765625)
+rounded: worst entry / h over 4000 sign patterns = 0.8895 (must stay below 1), gap 10.00, N0 0.000 0.000, readout 2.82
+rounded n=10: worst accuracy over loops 1.0000
+rounded n=60: worst accuracy over loops 1.0000

@@ -1,0 +1,20 @@
+name = "permpower"
+defaultTargets = ["PermPower"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "PermPower"
+
+# one module per published weight file; `needs` makes Lake rebuild when a weight file changes
+[[input_dir]]
+name = "weights"
+path = "../weights"
+text = false
+
+[[lean_lib]]
+name = "Nets"
+needs = ["weights"]
