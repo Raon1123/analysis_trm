@@ -47,3 +47,8 @@ reported too. A run that stops at the step cap with its loss still falling is ma
   n = 24 needs c < 1.0). n = 10 rests on runs that stopped at the step cap, so control 2 may move it.
 - **Dependence on control 2:** if the longer runs move W at any k = 3 cell, the widths here are thresholds at the main-run budget, not
   properties of the layer, and will be reported as such.
+
+## Outcome of the growth test, and the sealed round
+
+Both laws named above fail it (W = c·n only just). The follow-up with new sizes and seeds is fixed in `../sealed/PROTOCOL_R3.md`.
+`width.py` gained the option `--save` for it; the option changes nothing else.

@@ -42,6 +42,7 @@ def main():
         ap.add_argument("--" + x, type=int, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--override", default="{}")
+    ap.add_argument("--save", help="directory for the trained weights (added for the sealed round; changes nothing else)")
     a = ap.parse_args()
     c = {**CFG, **json.loads(a.override)}
     torch.set_num_threads(1)
@@ -89,6 +90,12 @@ def main():
             print(a.n, a.d, a.k, a.seed, *curve[-1], f"{time.time() - t0:.0f}s", flush=True)
     rec = dict(n=a.n, d=a.d, k=a.k, seed=a.seed, stop=stop, steps=t, final_loss=curve[-1][1], cycle=acc("cycle"), random=acc("random"),
                bits=round(math.log2(math.factorial(a.n - a.k)), 1) if a.k >= 3 else None, wall_s=round(time.time() - t0), cfg=c, curve=curve, torch=torch.__version__)
+    if a.save:
+        where = os.path.join(a.save, f"n{a.n}_d{a.d}_k{a.k}_seed{a.seed}")
+        os.makedirs(where)  # refuses to overwrite a candidate
+        torch.save(model.state_dict(), os.path.join(where, "state.pt"))
+        with open(os.path.join(where, "config.json"), "w") as f:
+            json.dump({k: rec[k] for k in ("n", "d", "k", "seed", "stop", "steps", "cfg")}, f, indent=1)
     with open(a.out, "a") as f:
         f.write(json.dumps(rec) + "\n")
     print("DONE", {k: v for k, v in rec.items() if k not in ("curve", "cfg")}, flush=True)
