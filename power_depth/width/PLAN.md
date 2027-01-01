@@ -36,3 +36,14 @@ reported too. A run that stops at the step cap with its loss still falling is ma
 - **Reading.** A cell changes if at least 2 of 3 seeds reach 99% under the control. If that happens under control 2, W(n, k) from the main runs is
   a statement about the training budget, not about the layer.
 - Files: `control_mlp.jsonl` (control 1), `control_long.jsonl` (control 2).
+
+## Finer widths (added while the controls were running, before any run at these widths)
+
+- **Grid:** k = 3, d = 24, 40, 48, n = 10, 12, 16, 20, 24, seeds 0, 1, 2 (`fine.txt`, 45 runs, `fine.jsonl`), main-run settings. k = 2 is not
+  repeated: every k = 2 run at d ≥ 16 already reached 100%.
+- **Measure:** W(n, 3) by the same rule on the joined grid d = 8, 16, 24, 32, 40, 48, 64, 128. Each n gives an interval (next narrower width, W].
+- **Growth test:** a law W = c·x is consistent with the data if one c lies in the intervals of all five n. It is tested for x = n and for
+  x = log₂((n−3)!). Known beforehand: on the main grid one c exists for x = n, and none for x = log₂((n−3)!) (n = 10 needs c > 1.3,
+  n = 24 needs c < 1.0). n = 10 rests on runs that stopped at the step cap, so control 2 may move it.
+- **Dependence on control 2:** if the longer runs move W at any k = 3 cell, the widths here are thresholds at the main-run budget, not
+  properties of the layer, and will be reported as such.
