@@ -32,8 +32,8 @@ cell, because runs at n = 24 often reached the old cap. One run per candidate, n
 not be repeated for any other reason.
 
 **Data.** `draw_r3.py`, run by an agent that takes no part in training, seed from the operating system: 1,000 n-cycles and 1,000 uniform permutations
-for each n, all from the 1 in 16 permutations never used in training. They can coincide with a permutation used to decide when to stop with a chance
-below 2% in all. Only the SHA-256 is committed before scoring (`COMMITMENT_R3.json`); then the candidates are frozen (`CANDIDATES_R3.json`) and scored once.
+for each n, all from the 1 in 16 permutations never used in training. The chance that any one of them was also
+among the draws a candidate used to decide when to stop is about 4% in all, and one such row moves a score by at most 0.1 points. Only the SHA-256 is committed before scoring (`COMMITMENT_R3.json`); then the candidates are frozen (`CANDIDATES_R3.json`) and scored once.
 
 **Scoring** (`score_all_r3.py`, plain argmax). A candidate *works* if at least 99% of its n-cycle tokens are right.
 - Predicted to work, and the k = 2 control: passes if at least 3 of 5 candidates work.
