@@ -18,7 +18,7 @@ sys.path[:0] = [os.path.join(HERE, "..", "train")]
 from perms import power, random_cycles, random_perms  # noqa: E402
 from train_b import Model_ACTV2, forward, repo_config  # noqa: E402
 
-CFG = dict(heads=4, inner=256, lr=3e-3, batch=128, check=500, patience=6000, cap=40000, decay=4000)
+CFG = dict(heads=4, inner=256, lr=3e-3, batch=128, check=500, patience=6000, cap=60000, decay=4000)
 _H = torch.randint(1, 2**31, (64, 64), generator=torch.Generator().manual_seed(77))
 
 

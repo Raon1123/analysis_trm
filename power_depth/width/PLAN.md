@@ -22,3 +22,6 @@ reported too. A run that stops at the step cap with its loss still falling is ma
 **Controls, run on the cells next to the boundary.**
 1. MLP inner size 1024 instead of 256: if a failing cell then succeeds, the MLP was the limit, not the sum.
 2. Four times the step cap: if a failing cell then succeeds, it was slow training.
+
+**Settings fixed after the pilot, before the main runs.** Step size 3e-3 (1e-2 was no better overall on n = 16), step cap 60,000, because at
+24,000 steps the loss at n = 16, d = 16 and 32 was still falling. Main runs: `main.jsonl`, in the order of `main.txt` (all of seed 0 first).
