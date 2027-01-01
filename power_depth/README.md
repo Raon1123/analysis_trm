@@ -43,4 +43,10 @@ the exact lower bound for real softmax with arbitrary MLPs, the content/position
 
 Trained networks on sealed data, two rounds, each network scored once: round 1 passed 33 of 36 (`sealed/PROTOCOL.md`, `sealed/RESULT.json`);
 round 2, with new rules, seeds and data, passed 36 of 36 (`sealed/PROTOCOL_R2.md`, `sealed/RESULT_R2.json`). A round 2 candidate is a
-procedure with up to 8 restarts, and its training includes n up to 144. `sealed/recheck_r2.py` recomputes round 2 in float64. Handoff notes in Korean: `HANDOFF.md`.
+procedure with up to 8 restarts, and its training includes n up to 144. `sealed/recheck_r2.py` recomputes round 2 in float64.
+
+**Width of one trained layer** (`width/RESULTS.md`, the repository's own transformer, no symmetry). For k = 3 the width training needs grew from 24 at n = 10 to
+64 at n = 24; k = 2 never needed more than 16. A growth law fitted to this was tested on sealed data at four new sizes (`sealed/PROTOCOL_R3.md`): it held at
+n = 14, 18, 22 and missed at n = 28, where no k = 3 network trained, so it is not confirmed.
+
+Handoff notes in Korean: `HANDOFF.md`.
