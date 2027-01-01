@@ -25,3 +25,14 @@ reported too. A run that stops at the step cap with its loss still falling is ma
 
 **Settings fixed after the pilot, before the main runs.** Step size 3e-3 (1e-2 was no better overall on n = 16), step cap 60,000, because at
 24,000 steps the loss at n = 16, d = 16 and 32 was still falling. Main runs: `main.jsonl`, in the order of `main.txt` (all of seed 0 first).
+
+## Controls as run (added after the 150 main runs, before any control run)
+
+- **Cells:** the widest width below W(n, k), all three seeds (`controls.txt`, 27 runs): k = 3 at (n, d) = (10, 16), (12, 16), (16, 32),
+  (20, 32), (24, 32); k = 2 at d = 8 for n = 12, 16, 20, 24. W(10, 2) = 8 is the narrowest width tried, so it has no cell below it.
+- **One change to control 2.** Most failing runs stopped on the plateau rule (< 2% gain in 6,000 steps), not on the cap, so a larger cap alone
+  would leave them unchanged. The patience is therefore multiplied by four as well: cap 240,000, patience 24,000.
+- **Added to control 2, not boundary cells:** (24, 64) and (24, 128) at k = 3, seed 2. Both are above W(24, 3) and failed in the main run.
+- **Reading.** A cell changes if at least 2 of 3 seeds reach 99% under the control. If that happens under control 2, W(n, k) from the main runs is
+  a statement about the training budget, not about the layer.
+- Files: `control_mlp.jsonl` (control 1), `control_long.jsonl` (control 2).
