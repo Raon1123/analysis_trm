@@ -52,3 +52,20 @@ reported too. A run that stops at the step cap with its loss still falling is ma
 
 Both laws named above fail it (W = c·n only just). The follow-up with new sizes and seeds is fixed in `../sealed/PROTOCOL_R3.md`.
 `width.py` gained the option `--save` for it; the option changes nothing else.
+
+## Why n = 28 failed in round 3 (added after the sealed result, before any of these runs; exploratory)
+
+In round 3 no k = 3 network reached 99% at n = 28, at d = 60 or d = 88. Two explanations: d = 88 is too narrow, or this training recipe stalls at n = 28.
+
+- **Arm A, width:** n = 28, k = 3, d = 128 and 192, seeds 30, 31, 32, round 3 settings (`n28.txt`, `n28_wide.jsonl`).
+- **Arm B, training:** n = 28, k = 3, d = 88, same seeds, step size 1e-3 instead of 3e-3, otherwise the same (`n28_lr.txt`, `n28_lr.jsonl`). It runs after arm A.
+- A cell works if at least 2 of 3 seeds get 99% of held-out n-cycle tokens right.
+
+| Outcome | Reading |
+|---|---|
+| A works at 128 or 192, B fails | more width helps; the width this training needs at n = 28 is above 88 and the fitted curve is too low |
+| A fails, B works | the recipe stalled; d = 88 is enough and the round 3 miss was a training failure |
+| both work | either change is enough; the miss does not show that 88 is too narrow |
+| both fail | not resolved by these runs |
+
+The result of round 3 does not change whatever comes out.
