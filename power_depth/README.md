@@ -47,6 +47,7 @@ procedure with up to 8 restarts, and its training includes n up to 144. `sealed/
 
 **Width of one trained layer** (`width/RESULTS.md`, the repository's own transformer, no symmetry). For k = 3 the width training needs grew from 24 at n = 10 to
 64 at n = 24; k = 2 never needed more than 16. A growth law fitted to this was tested on sealed data at four new sizes (`sealed/PROTOCOL_R3.md`): it held at
-n = 14, 18, 22 and missed at n = 28, where no k = 3 network trained, so it is not confirmed.
+n = 14, 18, 22 and missed at n = 28, where no k = 3 network trained, so it is not confirmed. Later runs at n = 28 did not settle why: widths 128 and 192 also failed,
+and width 88 with a smaller step size worked for one seed in three.
 
 Handoff notes in Korean: `HANDOFF.md`.

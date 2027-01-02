@@ -69,3 +69,6 @@ In round 3 no k = 3 network reached 99% at n = 28, at d = 60 or d = 88. Two expl
 | both fail | not resolved by these runs |
 
 The result of round 3 does not change whatever comes out.
+
+**Outcome.** Arm A: 0 of 3 at d = 128 and 0 of 3 at d = 192. Arm B: 1 of 3 (90.8, 99.04, 94.1%; the last stopped at the step cap, so it is not settled). Both cells miss the
+2-of-3 rule, so by the table this is **not resolved**. Details: `RESULTS.md`, section 5.

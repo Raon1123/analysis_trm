@@ -5,7 +5,8 @@ Plan: `PLAN.md`. Sealed rules: `../sealed/PROTOCOL_R3.md`. Tables from `python t
 
 **In short.** The width a trained layer needs for k = 3 grew with n, from 24 at n = 10 to 64 at n = 24, while k = 2 never needed more than 16.
 A growth law fitted to those sizes was then tested on sealed data at four new sizes. **It held at n = 14, 18 and 22 and missed at n = 28, so by the
-rule set in advance it is not confirmed.** At n = 28 no k = 3 network trained at either width, so that size says nothing about width.
+rule set in advance it is not confirmed.** At n = 28 no k = 3 network trained at either width. Later runs at n = 28
+(section 5) did no better with wider layers; a smaller step size at the same width 88 gave one working network in three. Why n = 28 missed is not settled.
 
 ## 1. Exploratory runs (seeds 0, 1, 2)
 
@@ -65,10 +66,28 @@ Number of networks, of five, with at least 99% of sealed n-cycle tokens right (`
 - At n = 22 a width of 2n = 44 was not enough for any of five seeds, while 64 was enough for all. Growth in proportion to n with a factor a little above 2 is not ruled out.
 - The edge is not sharp. At n = 14, d = 24 one seed scored 99.7% and another 98.7%; at n = 18, d = 32 one scored 98.5%.
 
-## 5. What this does and does not show
+## 5. Why n = 28 missed (exploratory, seeds 30, 31, 32, after the sealed result)
+
+The reading of each outcome was written in `PLAN.md` before the runs. k = 3, held-out n-cycle tokens right, %. † = stopped at the step cap. Data: `n28_wide.jsonl`, `n28_lr.jsonl`.
+
+| arm | d | step size | seed 30 | seed 31 | seed 32 | at least 99% |
+|---|---|---|---|---|---|---|
+| A, wider | 128 | 3e-3 (as in round 3) | 14.8 | 4.2 | 4.0 | 0 of 3 |
+| A, wider | 192 | 3e-3 (as in round 3) | 3.7 | 3.8 | 4.3 | 0 of 3 |
+| B, smaller step | 88 | 1e-3 | 90.8 | **99.04** | 94.1† | 1 of 3 |
+
+- **By the rule set before the runs (2 of 3 seeds) both arms fail, so the question is not resolved.**
+- More width did not help at this step size. Five of the six wide networks stayed near chance (1/28 = 3.6%) and all six stopped on the plateau rule within 14,000 steps. They
+  stopped before learning the task, so they say nothing about how much width is needed.
+- One network of width 88 passes, so width 88 does not rule out n = 28. It passes narrowly: 99.04% of tokens and 75% of whole permutations.
+- At width 88 the three networks with the smaller step (90.8 to 99.04%) all did better than the five of round 3 (6.4 to 65.2%). The seeds differ, and the smaller step also trained
+  for longer (73,500 to 124,000 steps against 12,500 to 38,000), so step size and training length are not separated.
+- Together this points to training more than to width. It is not a test of that.
+
+## 6. What this does and does not show
 
 - It is about what this training finds. A failing network does not prove that no such layer exists: n = 16, d = 32 had one working seed in three.
 - The Lean bound (`OneLayer.lean`) is on the bits in the attention sum, not on the width. The growth here has the direction that bound suggests. It does not follow from it.
 - Changes from the plan, each written down before the runs it affects: patience raised with the cap in control 2; finer widths added; step cap 120,000 in round 3.
 
-**Open.** Why n = 28 does not train: a width above 88 would be needed, or this recipe breaks down. Wider layers at n = 28 and a recipe that does not stall would tell.
+**Open.** The width needed at n = 28. It takes a recipe that trains reliably there: step size 1e-3, a higher step cap, more seeds, and widths on both sides of 88.
