@@ -1,0 +1,18 @@
+{
+ "n": 28,
+ "d": 88,
+ "k": 3,
+ "seed": 40,
+ "stop": "plateau",
+ "steps": 95000,
+ "cfg": {
+  "heads": 4,
+  "inner": 256,
+  "lr": 0.001,
+  "batch": 128,
+  "check": 500,
+  "patience": 6000,
+  "cap": 240000,
+  "decay": 4000
+ }
+}
