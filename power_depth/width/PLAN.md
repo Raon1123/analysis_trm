@@ -72,3 +72,24 @@ The result of round 3 does not change whatever comes out.
 
 **Outcome.** Arm A: 0 of 3 at d = 128 and 0 of 3 at d = 192. Arm B: 1 of 3 (90.8, 99.04, 94.1%; the last stopped at the step cap, so it is not settled). Both cells miss the
 2-of-3 rule, so by the table this is **not resolved**. Details: `RESULTS.md`, section 5.
+
+## n = 28 again, with the smaller step size (added after the outcome above, before any of these runs; exploratory)
+
+**Question.** With a recipe that can train at n = 28, where is the width boundary for k = 3? The fitted curve of round 3 puts it at 74.
+
+- **Runs:** n = 28, k = 3, d = 60, 88, 128, seeds 40 to 44 (not used before), step size 1e-3, step cap 240,000, all else as in round 3. 15 networks:
+  `n28b.txt`, `queue_n28b.sh`, results in `n28b.jsonl`, weights in `networks_n28b/`.
+- **A network works** if it gets at least 99% of held-out n-cycle tokens right. **A cell works** if at least 3 of its 5 networks do, as in round 3.
+- **A cell is not settled** if it has fewer than 3 working networks but would have 3 or more if every network stopped by the step cap had worked.
+- All 15 runs are counted. Seed 31 of the runs above, which worked at d = 88, is not.
+
+| d = 60 | d = 88 | Reading |
+|---|---|---|
+| fails | works | the boundary lies between 60 and 88, where the curve puts it; the round 3 miss was a training failure |
+| works | works | the boundary is at or below 60; the curve is too high at n = 28 |
+| fails | fails | if d = 128 works: this recipe needs more than 88 and the curve is too low. If not: not resolved |
+| works | fails | success does not grow with width here; not resolved |
+
+If d = 60 or d = 88 is not settled, the reading is "not resolved" unless both ways of settling it give the same reading. If d = 88 works and d = 128 does not, the reading stands, and it is
+reported that wide layers still train badly. The stop rule can end a run that would have learned later, so a failing cell is about this recipe, not about what a layer can hold.
+These runs cannot turn round 3 into a confirmation: the size, the data and the curve have all been seen.
