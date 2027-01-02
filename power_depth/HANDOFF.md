@@ -1,6 +1,6 @@
 # TRM research 인계: 순열 거듭제곱에 필요한 attention 층 수
 
-기준 시각 2027-01-02 07시 (UTC), 봉인 채점 3라운드와 n = 28 추가 실험까지 반영. 이 문서만 읽고 이어서 작업할 수 있게 썼다. 정의와 정리 설명은 `README.md`에 있다.
+기준 시각 2027-01-02 06시 (UTC), 봉인 채점 3라운드와 n = 28 추가 실험까지 반영. 이 문서만 읽고 이어서 작업할 수 있게 썼다. 정의와 정리 설명은 `README.md`에 있다.
 
 - 코드: PR [Raon1123/analysis_trm#16](https://github.com/Raon1123/analysis_trm/pull/16), 브랜치 `claude/determined-feynman-1iv1ru`, base `power-permutation-campaign`. 새 파일은 모두 `power_depth/` 안에 있고 기존 파일은 고치지 않았다.
 - 결과 페이지(소유자만 볼 수 있음): https://claude.ai/artifact/BSbMH5QvUx7rMMY2pydpbP
