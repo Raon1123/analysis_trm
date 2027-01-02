@@ -1,0 +1,33 @@
+{
+  "sha256": "1dcd2953e1c4c60e13202a8c111a74055f861ec07e03f1eacfc0000bab7d3583",
+  "size_bytes": 718700,
+  "utc_time": "2026-12-31T12:29:51+00:00",
+  "arrays": {
+    "cycle_n32": [
+      200,
+      32
+    ],
+    "random_n32": [
+      200,
+      32
+    ],
+    "cycle_n64": [
+      200,
+      64
+    ],
+    "random_n64": [
+      200,
+      64
+    ],
+    "cycle_n128": [
+      200,
+      128
+    ],
+    "random_n128": [
+      200,
+      128
+    ]
+  },
+  "dtype": "int64",
+  "note": "The seed is stored inside the file and stays unpublished, like the data, until the candidates have been scored."
+}

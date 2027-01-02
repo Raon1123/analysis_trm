@@ -1,0 +1,1221 @@
+{
+ "scored_utc": "2027-01-01T19:15:00Z",
+ "cells_passed": 11,
+ "of": 12,
+ "cells": {
+  "n=14 d=24 k=2": {
+   "role": "k=2 control",
+   "works": 5,
+   "of": 5,
+   "passed": true
+  },
+  "n=14 d=24 k=3": {
+   "role": "predicted to fail",
+   "works": 1,
+   "of": 5,
+   "passed": true
+  },
+  "n=14 d=32 k=3": {
+   "role": "predicted to work",
+   "works": 4,
+   "of": 5,
+   "passed": true
+  },
+  "n=18 d=32 k=2": {
+   "role": "k=2 control",
+   "works": 5,
+   "of": 5,
+   "passed": true
+  },
+  "n=18 d=32 k=3": {
+   "role": "predicted to fail",
+   "works": 0,
+   "of": 5,
+   "passed": true
+  },
+  "n=18 d=48 k=3": {
+   "role": "predicted to work",
+   "works": 5,
+   "of": 5,
+   "passed": true
+  },
+  "n=22 d=44 k=2": {
+   "role": "k=2 control",
+   "works": 5,
+   "of": 5,
+   "passed": true
+  },
+  "n=22 d=44 k=3": {
+   "role": "predicted to fail",
+   "works": 0,
+   "of": 5,
+   "passed": true
+  },
+  "n=22 d=64 k=3": {
+   "role": "predicted to work",
+   "works": 5,
+   "of": 5,
+   "passed": true
+  },
+  "n=28 d=60 k=2": {
+   "role": "k=2 control",
+   "works": 5,
+   "of": 5,
+   "passed": true
+  },
+  "n=28 d=60 k=3": {
+   "role": "predicted to fail",
+   "works": 0,
+   "of": 5,
+   "passed": true
+  },
+  "n=28 d=88 k=3": {
+   "role": "predicted to work",
+   "works": 0,
+   "of": 5,
+   "passed": false
+  }
+ },
+ "candidates": [
+  {
+   "n": 14,
+   "d": 32,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to work",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9867857142857143,
+     "permutations": 0.824
+    },
+    "random": {
+     "tokens": 0.9862857142857143,
+     "permutations": 0.818
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 2,
+   "seed": 20,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 48,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to work",
+   "stop": "cap",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9983333333333333,
+     "permutations": 0.97
+    },
+    "random": {
+     "tokens": 0.9981666666666666,
+     "permutations": 0.967
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.5,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.5392777777777777,
+     "permutations": 0.001
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 2,
+   "seed": 20,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 64,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 0.9999545454545454,
+     "permutations": 0.999
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.6278636363636364,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.6585454545454545,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 2,
+   "seed": 20,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 88,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.06553571428571428,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.12953571428571428,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 3,
+   "seed": 20,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9411071428571428,
+     "permutations": 0.065
+    },
+    "random": {
+     "tokens": 0.9394285714285714,
+     "permutations": 0.085
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 2,
+   "seed": 20,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 32,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.8395714285714285,
+     "permutations": 0.035
+    },
+    "random": {
+     "tokens": 0.8553571428571428,
+     "permutations": 0.047
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 2,
+   "seed": 21,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 48,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9996111111111111,
+     "permutations": 0.993
+    },
+    "random": {
+     "tokens": 0.9998333333333334,
+     "permutations": 0.997
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9576666666666667,
+     "permutations": 0.364
+    },
+    "random": {
+     "tokens": 0.9602222222222222,
+     "permutations": 0.414
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 2,
+   "seed": 21,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 64,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.7378181818181818,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.7564090909090909,
+     "permutations": 0.001
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 2,
+   "seed": 21,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 88,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.6516428571428572,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.6593214285714286,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 3,
+   "seed": 21,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.14460714285714285,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.17607142857142857,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 2,
+   "seed": 21,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 32,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9840714285714286,
+     "permutations": 0.792
+    },
+    "random": {
+     "tokens": 0.9817142857142858,
+     "permutations": 0.768
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.7042857142857143,
+     "permutations": 0.001
+    },
+    "random": {
+     "tokens": 0.7550714285714286,
+     "permutations": 0.008
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 2,
+   "seed": 22,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 48,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to work",
+   "stop": "cap",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9993333333333333,
+     "permutations": 0.988
+    },
+    "random": {
+     "tokens": 0.9993333333333333,
+     "permutations": 0.988
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to fail",
+   "stop": "cap",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9847222222222223,
+     "permutations": 0.756
+    },
+    "random": {
+     "tokens": 0.9859444444444444,
+     "permutations": 0.78
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 2,
+   "seed": 22,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 64,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.7935909090909091,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.8048636363636363,
+     "permutations": 0.001
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 2,
+   "seed": 22,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 88,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.5385,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.5627142857142857,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 3,
+   "seed": 22,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.6525714285714286,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.6603928571428571,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 2,
+   "seed": 22,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 32,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9972857142857143,
+     "permutations": 0.962
+    },
+    "random": {
+     "tokens": 0.9968571428571429,
+     "permutations": 0.956
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 2,
+   "seed": 23,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 48,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9667777777777777,
+     "permutations": 0.469
+    },
+    "random": {
+     "tokens": 0.9631111111111111,
+     "permutations": 0.423
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 2,
+   "seed": 23,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 64,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 0.9999545454545454,
+     "permutations": 0.999
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.7796818181818181,
+     "permutations": 0.001
+    },
+    "random": {
+     "tokens": 0.7966818181818182,
+     "permutations": 0.001
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 2,
+   "seed": 23,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 88,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.14392857142857143,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.17517857142857143,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 3,
+   "seed": 23,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.14707142857142858,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.2007857142857143,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 2,
+   "seed": 23,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 32,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.638,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.7045714285714286,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 14,
+   "d": 24,
+   "k": 2,
+   "seed": 24,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 48,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.611,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.6397222222222222,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 18,
+   "d": 32,
+   "k": 2,
+   "seed": 24,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 64,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to work",
+   "stop": "cap",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 0.9999545454545454,
+     "permutations": 0.999
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.6602272727272728,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.6839090909090909,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 22,
+   "d": 44,
+   "k": 2,
+   "seed": 24,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 88,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to work",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.06439285714285714,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.09453571428571429,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 3,
+   "seed": 24,
+   "role": "predicted to fail",
+   "stop": "plateau",
+   "works": false,
+   "sets": {
+    "cycle": {
+     "tokens": 0.15010714285714286,
+     "permutations": 0.0
+    },
+    "random": {
+     "tokens": 0.191,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "n": 28,
+   "d": 60,
+   "k": 2,
+   "seed": 24,
+   "role": "k=2 control",
+   "stop": "solved",
+   "works": true,
+   "sets": {
+    "cycle": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  }
+ ]
+}

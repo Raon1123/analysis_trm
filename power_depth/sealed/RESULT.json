@@ -1,0 +1,1239 @@
+{
+ "scored_utc": "2026-12-31T12:51:52Z",
+ "passed": 33,
+ "of": 36,
+ "row_passes": {
+  "symA L=1": true,
+  "symA L=2": false,
+  "symA L=3": false,
+  "posA L=1": true,
+  "posA L=2": true,
+  "posA L=3": false
+ },
+ "candidates": [
+  {
+   "keys": "symA",
+   "L": 1,
+   "k": 2,
+   "seed": 0,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 1,
+   "k": 2,
+   "seed": 1,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 1,
+   "k": 2,
+   "seed": 2,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 1,
+   "k": 3,
+   "seed": 0,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.008984375,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0375,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0178125,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0238671875,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.08015625,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.049921875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 1,
+   "k": 3,
+   "seed": 1,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0083984375,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.03203125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.016875,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0236328125,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.08015625,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.048203125,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 1,
+   "k": 3,
+   "seed": 2,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0228515625,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.0878125,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.04921875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 2,
+   "k": 5,
+   "seed": 0,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 2,
+   "k": 5,
+   "seed": 1,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 2,
+   "k": 5,
+   "seed": 2,
+   "at_limit": true,
+   "passed": false,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 0.99296875,
+     "permutations": 0.785
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 0.985625,
+     "permutations": 0.79
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 2,
+   "k": 6,
+   "seed": 0,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.05453125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0301171875,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.2028125,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.0971875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 2,
+   "k": 6,
+   "seed": 1,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0301171875,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.18359375,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.0675,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 2,
+   "k": 6,
+   "seed": 2,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.063125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.020703125,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0298828125,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.18703125,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.071328125,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 3,
+   "k": 14,
+   "seed": 0,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 3,
+   "k": 14,
+   "seed": 1,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 3,
+   "k": 14,
+   "seed": 2,
+   "at_limit": true,
+   "passed": false,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0119921875,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.69140625,
+     "permutations": 0.495
+    },
+    "random_n64": {
+     "tokens": 0.051171875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 3,
+   "k": 15,
+   "seed": 0,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0090234375,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.09171875,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.02390625,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0852734375,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.3403125,
+     "permutations": 0.105
+    },
+    "random_n64": {
+     "tokens": 0.193203125,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 3,
+   "k": 15,
+   "seed": 1,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.07625,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.088125,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.41875,
+     "permutations": 0.195
+    },
+    "random_n64": {
+     "tokens": 0.17921875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "symA",
+   "L": 3,
+   "k": 15,
+   "seed": 2,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.33265625,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0359765625,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.5884375,
+     "permutations": 0.43
+    },
+    "random_n64": {
+     "tokens": 0.09984375,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 1,
+   "k": 2,
+   "seed": 0,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 1,
+   "k": 2,
+   "seed": 1,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 1,
+   "k": 2,
+   "seed": 2,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 1,
+   "k": 3,
+   "seed": 0,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.035,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.016484375,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0150390625,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.05421875,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.031875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 1,
+   "k": 3,
+   "seed": 1,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.00671875,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0328125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.015859375,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0161328125,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.055625,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.03203125,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 1,
+   "k": 3,
+   "seed": 2,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0084375,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0353125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.014453125,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.01546875,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.05640625,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.0309375,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 2,
+   "k": 4,
+   "seed": 0,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 2,
+   "k": 4,
+   "seed": 1,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 2,
+   "k": 4,
+   "seed": 2,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 2,
+   "k": 5,
+   "seed": 0,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0085546875,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0378125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.017265625,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.023671875,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.08453125,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.05046875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 2,
+   "k": 5,
+   "seed": 1,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0072265625,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.040625,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.016875,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.023515625,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.07953125,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.048515625,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 2,
+   "k": 5,
+   "seed": 2,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.007734375,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0428125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.0171875,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.0240234375,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.08703125,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.05,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 3,
+   "k": 8,
+   "seed": 0,
+   "at_limit": true,
+   "passed": false,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 0.05453125,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 3,
+   "k": 8,
+   "seed": 1,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 3,
+   "k": 8,
+   "seed": 2,
+   "at_limit": true,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "cycle_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n128": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n32": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    },
+    "random_n64": {
+     "tokens": 1.0,
+     "permutations": 1.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 3,
+   "k": 9,
+   "seed": 0,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.008359375,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.04015625,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.02,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.03453125,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.12890625,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.075546875,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 3,
+   "k": 9,
+   "seed": 1,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.0571875,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.01984375,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.037890625,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.1509375,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.08140625,
+     "permutations": 0.0
+    }
+   }
+  },
+  {
+   "keys": "posA",
+   "L": 3,
+   "k": 9,
+   "seed": 2,
+   "at_limit": false,
+   "passed": true,
+   "sets": {
+    "cycle_n128": {
+     "tokens": 0.0,
+     "permutations": 0.0
+    },
+    "cycle_n32": {
+     "tokens": 0.04828125,
+     "permutations": 0.0
+    },
+    "cycle_n64": {
+     "tokens": 0.021953125,
+     "permutations": 0.0
+    },
+    "random_n128": {
+     "tokens": 0.037890625,
+     "permutations": 0.0
+    },
+    "random_n32": {
+     "tokens": 0.15328125,
+     "permutations": 0.0
+    },
+    "random_n64": {
+     "tokens": 0.08234375,
+     "permutations": 0.0
+    }
+   }
+  }
+ ]
+}

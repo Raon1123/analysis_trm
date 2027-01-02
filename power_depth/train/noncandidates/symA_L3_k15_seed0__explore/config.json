@@ -1,0 +1,39 @@
+{
+ "arm": "A",
+ "net": {
+  "c": 16,
+  "h": 4,
+  "m": 64,
+  "L": 3,
+  "pos_keys": false,
+  "init_std": 1.0
+ },
+ "k": 15,
+ "seed": 0,
+ "train": {
+  "arm": "symA",
+  "c": 16,
+  "h": 4,
+  "m": 64,
+  "pos_keys": false,
+  "init_std": 1.0,
+  "n_lo": 30,
+  "n_hi": 34,
+  "batch": 4,
+  "lr": 0.003,
+  "steps": 4000,
+  "decay_from": 0.5,
+  "aux_weight": 0.0,
+  "aux_until": 0.6,
+  "log_every": 250,
+  "eval_ns": [
+   30,
+   34,
+   48,
+   64,
+   128
+  ],
+  "candidate": false,
+  "L": 3
+ }
+}

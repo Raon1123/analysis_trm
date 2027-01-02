@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How far attention reaches</title>
+<meta name="claude:search" content="Interactive explainer and status page for a theorem on how many attention layers are needed to compute the k-th power of a permutation. Pick layers, power and size, run a real softmax network in the browser, and see the ring of names it can know. Lists what is proved in Lean 4, what is trained, and what is still open.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1020);--ink:light-dark(#12142b,#eceefb);--soft:light-dark(#555a7a,#a9aecb);--line:light-dark(#d9dbea,#2c3154);--field:light-dark(#2438d6,#1a289c);--on:#fff;--hot:#ff6a3d;--panel:light-dark(#f1f2fb,#171b33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk",system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}h3{font-size:18px;margin-bottom:4px}
+p{margin:0 0 12px;max-width:68ch}a{color:inherit}
+.band{padding:clamp(26px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.hero{background:var(--field);color:var(--on)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:clamp(20px,4vw,52px);align-items:center}
+svg{display:block;width:100%;height:auto;max-width:540px;margin:auto}svg text{font:600 13px "Instrument Sans",sans-serif;fill:#fff}
+.ctl{display:grid;gap:12px;margin:18px 0}.ctl label{display:grid;grid-template-columns:104px 1fr 42px;gap:12px;align-items:center;min-height:44px}
+input[type=range]{width:100%;accent-color:var(--hot);height:44px}output{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-height:44px;padding:0 14px;border:1.5px solid #ffffff80;border-radius:8px;background:none;color:#fff;font:600 15px "Instrument Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#1a289c;border-color:#fff}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.verdict{background:#fff;color:#12142b;border-radius:12px;padding:16px 18px;margin-top:6px}.verdict b.big{font:700 26px/1.1 "Familjen Grotesk",sans-serif;display:block;margin-bottom:6px}.verdict p{margin:0}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:14px}.pair>div{background:var(--panel);border-radius:12px;padding:16px;overflow-wrap:anywhere}
+mark{background:var(--hot);color:#12142b;border-radius:4px;padding:0 4px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 10px 10px 0;border-top:1px solid var(--line);vertical-align:top}thead th{border:0;color:var(--soft);font-weight:600}
+.state{font-weight:600;white-space:nowrap}.done{color:light-dark(#2438d6,#9dabff)}.wip{color:light-dark(#b8400f,#ff9a78)}
+.soft{color:var(--soft)}ol,ul{margin:0;padding-left:20px;max-width:70ch}li{margin-bottom:9px}
+.alt{background:var(--panel)}.alt .pair>div{background:var(--bg)}code{overflow-wrap:anywhere;font-size:.92em}
+#res{font-size:14px;font-variant-numeric:tabular-nums}#res td,#res th{padding-block:6px;white-space:nowrap}.scroll{overflow-x:auto}
+#width{--a:light-dark(#2438d6,#7f8dff);--b:light-dark(#d9480f,#ec5a2c)}#wfig{position:relative;max-width:620px}#wfig svg{max-width:620px;outline-offset:4px}#wfig svg text{fill:var(--soft);font-size:15px}#wfig svg text.ink{fill:var(--ink)}
+#wtip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:7px 10px;font-size:14px;line-height:1.35;width:max-content;max-width:220px}#wtip b{display:block}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 8px;font-size:14px;color:var(--soft)}.key span{display:inline-flex;align-items:center;gap:7px}.key i{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--c);background:var(--f,none)}
+#wt td,#wt th{padding:6px 14px 6px 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){#wfig svg text{font-size:21px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0}}
+</style></head><body>
+<section class="band hero"><div class="in two">
+<div><h1>Each attention layer triples how far a token can see</h1>
+<p style="margin-top:14px">Item i of a permutation σ must output σ<sup>k</sup>(i). In relabelling-symmetric softmax transformers, L layers can do it exactly when k ≤ (3<sup>L</sup>+1)/2: that is 2, 5, 14. With keys tied to fixed positions the limit is 2<sup>L</sup>.</p>
+<div class="ctl">
+<label for="L">Layers L<input type="range" id="L" min="1" max="3" value="2"><output id="Lo"></output></label>
+<label for="k">Power k<input type="range" id="k" min="1" max="16" value="5"><output id="ko"></output></label>
+<label for="n">Items n<input type="range" id="n" min="6" max="60" value="24"><output id="no"></output></label>
+</div>
+<div class="seg" id="keys" role="group" aria-label="Look-up keys"><button data-v="content">Keys from content</button><button data-v="pos">Keys from position</button></div>
+<div class="seg" id="kind" role="group" aria-label="Permutation" style="margin-top:8px"><button data-v="cycle">One big cycle</button><button data-v="random">Random σ</button><button id="again">New σ</button></div>
+</div>
+<div><svg id="ring" viewBox="0 0 540 540" role="img" aria-label="Ring of names around one token, with the window it knows after each layer"></svg>
+<div class="verdict" id="verdict" aria-live="polite"></div></div>
+</div></section>
+
+<section class="band"><div class="in"><h2 id="pt">Why no wider symmetric network helps</h2><div id="pairtext"></div><div class="pair" id="pair"></div></div></section>
+
+<section class="band alt"><div class="in"><h2>Where the work stands</h2><p class="soft">Updated <span id="when">2 January 2027</span>.</p>
+<table class="stack"><thead><tr><th>Part</th><th>Result</th><th>State</th></tr></thead><tbody id="status"></tbody></table></div></section>
+
+<section class="band" id="trained"><div class="in"><h2>Trained networks on sealed data: 36 of 36 pass in round 2</h2>
+<div class="two" style="align-items:start"><p>Each network learned from the final answer alone, starting from random weights. An independent agent drew 1,200 new permutations, published only their hash, and scored each network once. All 18 networks at the limit get every answer right, up to n = 128. All 18 networks one power past it fail, as predicted.</p>
+<p>Round 1 passed 33 of 36: all 18 past the limit, 15 of 18 at the limit. Its three misses were shortfalls in training, listed below the table. For round 2 the training procedure, the seeds and the pass rules were fixed before any network was trained, and the new sealed set was drawn after training had finished.</p></div>
+<h3 style="margin:18px 0 8px">What round 2 does and does not show</h3>
+<ul><li><b>A candidate is a procedure, not one training run.</b> It restarts up to 8 times and keeps the first network that passes its own validation. At the limit, 16 of 18 passed on the first attempt, one on the second, and one (L = 3, k = 14, seed 11) only on the seventh. Past the limit all 18 used all 8 attempts.</li>
+<li><b>It does not test growth in size.</b> Training included sizes up to n = 144. Round 1 trained on at most 34 items, and 15 of its 18 networks at the limit still passed at n = 64 and 128.</li>
+<li><b>The 27 to 37% at k = 15 on cycles of 32 is rounding.</b> Recomputed in 64-bit arithmetic, no answer on any cycle past the limit beats the wrong candidates by more than 0.000001: the names out of reach are tied, as the theorem says.</li></ul>
+<div class="scroll"><table id="res2"><thead><tr><th>Keys</th><th>L</th><th>k</th><th>Seed</th><th>Cycle, n = 32</th><th>64</th><th>128</th><th>Random, n = 32</th><th>64</th><th>128</th><th>Attempts</th><th>Rule</th></tr></thead><tbody></tbody></table></div>
+<p class="soft" style="margin-top:12px">Percent of answers right. Past the limit a pass means the network fails: at most 50% on cycles and no cycle fully right. On random permutations short cycles make many answers easy.</p>
+<details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;font-weight:600">Round 1, all 36 networks: 33 pass</summary>
+<p>Misses: L = 3, k = 14, seed 2 had not finished training; L = 3, k = 8, seed 0 (position keys) breaks at n = 128 after training on 30 to 34 items; L = 2, k = 5, seed 2 scores 98.6% on one set where 99% was required. The rules were fixed before the sealed data was drawn; 14 of the 36 networks had already been trained by then.</p>
+<div class="scroll"><table id="res"><thead><tr><th>Keys</th><th>L</th><th>k</th><th>Seed</th><th>Cycle, n = 32</th><th>64</th><th>128</th><th>Random, n = 32</th><th>64</th><th>128</th><th>Rule</th></tr></thead><tbody></tbody></table></div></details></div></section>
+
+<section class="band alt" id="repo"><div class="in"><h2>The repository's own transformer goes past the limit</h2>
+<div class="two" style="align-items:start"><p><code>transformers_baseline.py</code> with learned positions is not symmetric, so the theorem does not cover it. At n = 24 and width 128, one layer gets 25 to 31% on k = 3 after 3,000 steps, which looks like agreement with the law. Trained until the loss stops, at a larger step size, it reaches 100% in two of three seeds. Two layers reach 97.5% on k = 6 after 10,000 steps, still improving.</p>
+<p>This fits the theory: at n = 24 the one-layer bound asks for about 66 bits, which 128 real numbers can hold. What remains is a gap in speed, and a gap in <a href="#width">the width that training needs</a>. These are exploratory runs, one to three seeds.</p></div></div></section>
+
+<section class="band"><div class="in two" style="align-items:start"><div><h2>What the theorem assumes</h2>
+<ul><li><b>Relabelling symmetry.</b> Renaming the items renames the computation, in every head separately. This is an assumption about the network, not about the task.</li>
+<li><b>First-order sums.</b> What attention adds up over tokens has one entry per item name, not one per pair of names.</li>
+<li>Free: number of heads, channels per name, the MLP, residuals, LayerNorm, temperature, blank tokens that carry no names, weights that depend on n, k and the layer.</li>
+<li>It is a worst-case statement over all permutations. The window picture is exact for a single n-cycle. On random σ with short cycles, answers past the limit can still be right.</li></ul></div>
+<div><h2>Where it is false</h2>
+<ul><li><b>Without the symmetry, two layers of width about 4√n compute σ<sup>6</sup></b>, past the limit of 5. A reviewer built this network; it makes 0 errors in 9,660 answers at n = 9 to 100.</li>
+<li>Causal masks and distance biases: order information lets one or two layers read any power at width about n.</li>
+<li>Pair-indexed sums, or heads indexed by names: one symmetric layer goes past 2, and with full pair sums reaches every k.</li>
+<li>Below n = 2k. At n = 5, k = 3 a network finds the answer by elimination in one layer instead of two.</li></ul>
+<p class="soft" style="margin-top:14px">Correction: the first version of this page said every symmetric network narrower than n(n−3)/2 meets the second assumption. That is wrong when heads are indexed by names.</p></div></div></section>
+
+<section class="band hero"><div class="in"><h2>One layer: a bound that needs no symmetry</h2>
+<div class="two" style="align-items:start"><p>For a single layer of any kind (fixed-point softmax, any heads, any MLP), reading σ<sup>k</sup> with 3 ≤ k ≤ n at even one token needs at least (n−k)! different values of the attention sum. That is about n·log₂n bits per token, and n·log₂n bits are enough for every k.</p>
+<p>For k = 2 only about log₂n bits are needed. So below roughly n·log₂n bits, one layer reaches exactly 2, as the symmetric law says. From two layers on this no longer holds, as the √n network shows. Proved in Lean: <code>one_layer_threshold</code>.</p></div></div></section>
+
+<section class="band" id="width"><div class="in"><h2>Training needs a wider layer for k = 3 as n grows</h2>
+<div class="two" style="align-items:start"><div>
+<p>The bound counts bits, not width, so I measured the width. One layer of <code>transformers_baseline.py</code> was trained on k = 3 until the loss stopped falling or a step limit was reached. The narrowest width at which most seeds succeed rises from 24 at n = 10 to 64 at n = 24. For k = 2, width 16 was always enough.</p>
+<p>A four times larger MLP, or four times longer training, did not move the k = 3 boundary on the first grid (widths 8, 16, 32, 64, 128).</p>
+<h3 style="margin-top:18px">The sealed test missed at one size of four</h3>
+<p>I fitted a curve to these sizes, then fixed its predictions for four new sizes before training on them. It held at n = 14, 18 and 22. It missed at n = 28, where none of the ten k = 3 networks succeeded at either width. The rule asked for all four, so <b>the curve is not confirmed</b>.</p>
+<p>k = 2 succeeded in all 20 sealed networks, at the same narrow widths where k = 3 failed in 19 of 20.</p></div>
+<div><div class="key" aria-hidden="true"><span style="--c:var(--a);--f:var(--a)"><i></i>most seeds succeed</span><span style="--c:var(--a)"><i></i>most fail</span><span style="--c:var(--b);--f:var(--b)"><i></i>sealed test: most succeed</span><span style="--c:var(--b)"><i></i>sealed test: most fail</span></div>
+<div id="wfig"><svg id="wsvg" viewBox="0 0 620 440" tabindex="0" role="img" aria-label="Width against number of items for k = 3. The boundary between failing and succeeding widths rises from 24 at n = 10 to 64 at n = 24. At n = 28 all four tested widths, 60, 88, 128 and 192, fail. Arrow keys step through the points; the table below has every value."></svg><div id="wtip" hidden></div></div></div></div>
+<h3 style="margin:22px 0 8px">What this does not show</h3>
+<ul><li><b>A failing network is not an impossibility.</b> At n = 16, width 32, one seed in three succeeded. The results are about what this training finds.</li>
+<li><b>Why n = 28 missed is not settled.</b> I later trained wider layers there: widths 128 and 192 failed for all three seeds each, most of them no better than guessing. At width 88 a smaller step size gave 90.8%, 99.04% and 94.1%, so one seed in three passed. That was below the two I had required in advance. It does show that width 88 can be enough.</li>
+<li><b>The shape of the curve is open.</b> At n = 22 a width of 2n was too small for all five seeds, but growth in proportion to n with a slightly larger factor is not ruled out.</li></ul>
+<details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;font-weight:600">All k = 3 cells: how many seeds succeed</summary><div class="scroll"><table id="wt"><thead></thead><tbody></tbody></table></div>
+<p class="soft" style="margin-top:10px">A seed succeeds with at least 99% of answers right on n-cycles kept out of training. Sealed cells have five seeds, the others three. At n = 28, widths 128 and 192 were added after the sealed test. The smaller step size runs are not in this table or the chart.</p></details></div></section>
+
+<section class="band alt"><div class="in"><h2>The factor of three is already in print</h2>
+<p>A literature search on 31 December changed how this should be framed. What I did not find in print is a lower bound for real softmax with arbitrary MLPs, the exact count ⌈log₃(2k−1)⌉ in that class, or the split between content keys and position keys.</p>
+<ul><li><a href="https://arxiv.org/abs/2509.23178">Qin, Chen, Wang, Xu (2025)</a>: reach between 2<sup>L−1</sup>−1 and (3<sup>L−1</sup>−1)/2 through overlapping windows, for postulated propagation rules and causal attention.</li>
+<li><a href="https://arxiv.org/abs/2510.19753">Ye, Fu, Jia, Sharan (2025)</a>: L layers decide connectivity up to diameter 3<sup>L</sup>, with a matching failure at 3<sup>L</sup>+1 for non-negative weights, ReLU attention and no MLP.</li>
+<li><a href="https://arxiv.org/abs/2402.09268">Sanford, Hsu, Telgarsky (2024)</a>: k-hop in about log₂ k layers; lower bound conditional on the one-versus-two-cycle conjecture.</li></ul></div></section>
+
+<section class="band"><div class="in"><h2>What I need from you</h2><ol id="needs"></ol></div></section>
+<script>
+{
+const $=i=>document.getElementById(i),mod=(a,n)=>((a%n)+n)%n;
+const STATUS=[
+["Tripling law","For n ≥ 2k the least number of layers for σ<sup>k</sup> is exactly ⌈log₃(2k−1)⌉, for the whole symmetric class and for real softmax with a ReLU MLP. Lean: <code>tripling_law</code>, <code>tripling_law_softmax</code>.","done","Proved in Lean"],
+["Doubling law","With keys tied to positions it is exactly ⌈log₂ k⌉ for n ≥ k+2. Lean: <code>doubling_law</code>, <code>doubling_law_softmax</code>.","done","Proved in Lean"],
+["Loops against layers","The same optimum. One block (10 channels per name, 2 heads, 24 hidden units) does every k and every size up to a chosen bound; only its start vector depends on k. Any fixed finite set of networks covers only as many powers as it has members.","done","Proved in Lean"],
+["One layer, no symmetry","At least (n−k)! values of the sum for 3 ≤ k ≤ n; n<sup>n</sup> are enough.","done","Proved in Lean"],
+["Small sizes, exhaustively","Every permutation and every network in the class: n ≤ 16 for both laws (169 cells), and n = 30 across the jump from 3 to 4 layers at k = 15. No disagreement.","done","Done"],
+["Trained networks","Two rounds of 36 networks, each scored once on fresh sealed data. Round 2: all 18 at the limit succeed, all 18 past it fail. Round 1 passed 33 of 36. <a href=\"#trained\">Numbers and limits</a>.","done","Round 2: 36 of 36 pass"],
+["Width of one trained layer","Without symmetry, the width that training needs for k = 3 grows with n. A curve fitted to five sizes was tested on sealed data at four new ones: it held at three and missed at n = 28. <a href=\"#width\">Chart and limits</a>.","wip","Not confirmed: 3 of 4 sizes"],
+["Attempts to break it","Two reviewers who did not write it. The first found five wordings that claimed too much, now corrected. The second wrote a separate brute-force check (76 of 76 cells in range agree, n ≤ 8) and found no fault in the Lean lower bounds.","done","Statement stands"]];
+const RES=[["sym",1,2,0,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["sym",1,2,1,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["sym",1,2,2,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["sym",1,3,0,0,1,3.8,1.8,0.9,8.0,5.0,2.4],["sym",1,3,1,0,1,3.2,1.7,0.8,8.0,4.8,2.4],["sym",1,3,2,0,1,0.0,0.0,0.0,8.8,4.9,2.3],["sym",2,5,0,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["sym",2,5,1,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["sym",2,5,2,1,0,100.0,100.0,100.0,100.0,98.6,99.3],["sym",2,6,0,0,1,5.5,0.0,0.0,20.3,9.7,3.0],["sym",2,6,1,0,1,0.0,0.0,0.0,18.4,6.8,3.0],["sym",2,6,2,0,1,6.3,2.1,0.0,18.7,7.1,3.0],["sym",3,14,0,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["sym",3,14,1,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["sym",3,14,2,1,0,100.0,0.0,0.0,69.1,5.1,1.2],["sym",3,15,0,0,1,9.2,2.4,0.9,34.0,19.3,8.5],["sym",3,15,1,0,1,7.6,0.0,0.0,41.9,17.9,8.8],["sym",3,15,2,0,1,33.3,0.0,0.0,58.8,10.0,3.6],["pos",1,2,0,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",1,2,1,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",1,2,2,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",1,3,0,0,1,3.5,1.6,0.0,5.4,3.2,1.5],["pos",1,3,1,0,1,3.3,1.6,0.7,5.6,3.2,1.6],["pos",1,3,2,0,1,3.5,1.4,0.8,5.6,3.1,1.5],["pos",2,4,0,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",2,4,1,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",2,4,2,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",2,5,0,0,1,3.8,1.7,0.9,8.5,5.0,2.4],["pos",2,5,1,0,1,4.1,1.7,0.7,8.0,4.9,2.4],["pos",2,5,2,0,1,4.3,1.7,0.8,8.7,5.0,2.4],["pos",3,8,0,1,0,100.0,100.0,0.0,100.0,100.0,5.5],["pos",3,8,1,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",3,8,2,1,1,100.0,100.0,100.0,100.0,100.0,100.0],["pos",3,9,0,0,1,4.0,2.0,0.8,12.9,7.6,3.5],["pos",3,9,1,0,1,5.7,2.0,0.0,15.1,8.1,3.8],["pos",3,9,2,0,1,4.8,2.2,0.0,15.3,8.2,3.8]];
+const RES2=[["sym",1,2,10,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["sym",1,2,11,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["sym",1,2,12,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["sym",1,3,10,0,1,0.0,0.0,0.0,11.4,6.6,3.2,8],["sym",1,3,11,0,1,0.0,0.0,0.0,9.3,4.9,2.5,8],["sym",1,3,12,0,1,0.0,0.0,0.0,11.4,4.9,2.5,8],["sym",2,5,10,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["sym",2,5,11,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["sym",2,5,12,1,1,100.0,100.0,100.0,100.0,100.0,100.0,2],["sym",2,6,10,0,1,5.2,2.6,0.0,23.4,12.5,6.4,8],["sym",2,6,11,0,1,5.1,1.9,1.0,21.6,11.4,6.2,8],["sym",2,6,12,0,1,4.7,1.7,0.8,21.4,11.0,5.5,8],["sym",3,14,10,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["sym",3,14,11,1,1,100.0,100.0,100.0,100.0,100.0,100.0,7],["sym",3,14,12,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["sym",3,15,10,0,1,37.4,5.1,1.7,78.2,30.6,15.9,8],["sym",3,15,11,0,1,30.2,4.5,1.8,73.6,21.9,10.2,8],["sym",3,15,12,0,1,27.0,3.6,1.0,89.3,29.7,15.1,8],["pos",1,2,10,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",1,2,11,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",1,2,12,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",1,3,10,0,1,0.0,0.0,0.0,9.3,3.3,1.8,8],["pos",1,3,11,0,1,0.0,0.0,0.0,9.3,3.3,1.8,8],["pos",1,3,12,0,1,0.0,0.0,0.0,9.3,4.9,2.5,8],["pos",2,4,10,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",2,4,11,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",2,4,12,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",2,5,10,0,1,0.0,1.8,0.0,10.3,5.3,2.5,8],["pos",2,5,11,0,1,0.0,1.7,0.8,14.3,6.5,2.8,8],["pos",2,5,12,0,1,0.0,0.0,0.0,11.4,6.6,3.2,8],["pos",3,8,10,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",3,8,11,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",3,8,12,1,1,100.0,100.0,100.0,100.0,100.0,100.0,1],["pos",3,9,10,0,1,4.6,1.9,0.0,20.1,12.0,7.4,8],["pos",3,9,11,0,1,0.0,2.1,0.8,17.9,9.1,5.5,8],["pos",3,9,12,0,1,0.0,1.9,0.9,21.8,9.1,4.0,8]];
+const fill=(id,rows)=>$(id).tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r[0]==='sym'?'content':'position'}</td><td>${r[1]}</td><td><b>${r[2]}</b> ${r[4]?'at limit':'past'}</td><td>${r[3]}</td>${r.slice(6,12).map(v=>`<td style="background:color-mix(in srgb,var(--field) ${Math.round(v*.55)}%,transparent);padding-left:8px">${v}</td>`).join('')}${r.length>12?`<td style="padding-left:12px">${r[12]}</td>`:''}<td class="state ${r[5]?'done':'wip'}">${r[5]?'pass':'miss'}</td></tr>`).join('');
+fill('res2',RES2);fill('res',RES);
+const W=[[10,8,0,3],[10,16,1,3],[10,24,3,3],[10,32,3,3],[10,40,3,3],[10,48,3,3],[10,64,3,3],[10,128,3,3],[12,8,0,3],[12,16,0,3],[12,24,2,3],[12,32,3,3],[12,40,3,3],[12,48,3,3],[12,64,3,3],[12,128,3,3],[16,8,0,3],[16,16,0,3],[16,24,0,3],[16,32,1,3],[16,40,3,3],[16,48,3,3],[16,64,3,3],[16,128,3,3],[20,8,0,3],[20,16,0,3],[20,24,0,3],[20,32,0,3],[20,40,0,3],[20,48,3,3],[20,64,3,3],[20,128,3,3],[24,8,0,3],[24,16,0,3],[24,24,0,3],[24,32,0,3],[24,40,0,3],[24,48,0,3],[24,64,2,3],[24,128,2,3],[14,24,1,5],[14,32,4,5],[18,32,0,5],[18,48,5,5],[22,44,0,5],[22,64,5,5],[28,60,0,5],[28,88,0,5],[28,128,0,3],[28,192,0,3]];
+{const X=n=>52+(n-9)*(430/19),Y=d=>392-(Math.log2(d)-2.75)*74,curve=(f,a,b)=>{let p='';for(let n=a;n<=b;n+=.5)p+=(p?'L':'M')+X(n).toFixed(1)+' '+Y(f(n)).toFixed(1);return p};
+const lf=n=>{let s=0;const m=Math.floor(n);for(let i=2;i<=m;i++)s+=Math.log2(i);return .76*(s+(n-m)*Math.log2(m+1))};
+let h='';for(const d of[8,16,32,64,128])h+=`<line x1="52" x2="482" y1="${Y(d)}" y2="${Y(d)}" stroke="var(--line)"/><text x="44" y="${Y(d)+5}" text-anchor="end">${d}</text>`;
+for(const n of[10,12,14,16,18,20,22,24,28])h+=`<text x="${X(n)}" y="408" text-anchor="middle">${n}</text>`;
+h+=`<text class="ink" x="8" y="18">Width d (log scale)</text><text class="ink" x="267" y="434" text-anchor="middle">Items n</text><path d="${curve(lf,10,28)}" fill="none" stroke="var(--soft)" stroke-width="2"/><path d="${curve(n=>2*n,10,28)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="3 6"/><text x="496" y="${Y(lf(28))+2}">fitted curve</text><text x="496" y="${Y(56)+10}">d = 2n</text>`;
+W.forEach(([n,d,w,m],i)=>{const c=m===5?'var(--b)':'var(--a)';h+=`<circle class="m" data-i="${i}" cx="${X(n)}" cy="${Y(d)}" r="6.5" fill="${2*w>m?c:'var(--bg)'}" stroke="${c}" stroke-width="2.5"/>`});
+const svg=$('wsvg'),tip=$('wtip');svg.innerHTML=h;const ms=[...svg.querySelectorAll('.m')];let cur=-1;
+const show=i=>{if(cur>=0)ms[cur].setAttribute('r',6.5);cur=i;tip.hidden=i<0;if(i<0)return;ms[i].setAttribute('r',9);const[n,d,w,m]=W[i],b=svg.getBoundingClientRect(),q=b.width/620;tip.textContent='';const s=document.createElement('b');s.textContent=`${w} of ${m} seeds succeed`;tip.append(s,`n = ${n}, width ${d}${m===5?', sealed test':''}`);
+const x=X(n)*q,y=Y(d)*q;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,x-tip.offsetWidth/2))+'px';tip.style.top=(y>tip.offsetHeight+16?y-tip.offsetHeight-14:y+16)+'px'};
+const near=e=>{const b=svg.getBoundingClientRect(),q=620/b.width,x=(e.clientX-b.left)*q,y=(e.clientY-b.top)*q;let k=-1,best=22;W.forEach(([n,d],i)=>{const r=Math.hypot(X(n)-x,Y(d)-y);if(r<best){best=r;k=i}});show(k)};
+svg.addEventListener('pointermove',near);svg.addEventListener('pointerdown',near);svg.addEventListener('pointerleave',()=>show(-1));svg.addEventListener('blur',()=>show(-1));
+svg.addEventListener('keydown',e=>{const s={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(s){e.preventDefault();show(mod(cur+s,W.length))}});
+const ds=[...new Set(W.map(r=>r[1]))].sort((a,b)=>a-b),ns=[...new Set(W.map(r=>r[0]))].sort((a,b)=>a-b);
+$('wt').tHead.innerHTML='<tr><th>n</th>'+ds.map(d=>`<th>d = ${d}</th>`).join('')+'</tr>';
+$('wt').tBodies[0].innerHTML=ns.map(n=>`<tr><td><b>${n}</b>${W.find(r=>r[0]===n)[3]===5?' sealed':''}</td>${ds.map(d=>{const r=W.find(r=>r[0]===n&&r[1]===d);return`<td>${r?r[2]+' of '+r[3]:''}</td>`}).join('')}</tr>`).join('');}
+const NEEDS=["<b>Your separate Lean project on this task</b>, if it can be shared. Nothing waits for it.",
+"<b>GPU time for one layer at n = 28 and above</b>: k = 3, widths 60 to 128, step size 1e-3, a higher step limit and at least five new seeds. Runs on a CPU did not settle whether n = 28 missed for lack of width or because training stalls.",
+"<b>Your view on the framing.</b> Since base-3 reach is published, I suggest the claim “the 3<sup>L</sup> heuristic is an exact theorem for symmetric softmax transformers with any MLP”."];
+$('status').innerHTML=STATUS.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="state ${r[2]}">${r[3]}</td></tr>`).join('');
+$('needs').innerHTML=NEEDS.map(x=>`<li>${x}</li>`).join('');
+const S={L:2,k:5,n:24,keys:'content',kind:'cycle',seed:7};
+const rng=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(n,r)=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const makeSigma=()=>{const o=shuffle(S.n,rng(S.seed*977+S.n));if(S.kind==='random')return o;const s=[];o.forEach((x,i)=>s[x]=o[(i+1)%S.n]);return s};
+const power=(s,k,i)=>{while(k--)i=s[i];return i};
+const reach=(L,keys)=>keys==='pos'?2**L:(3**L+1)/2, back=(L,keys)=>keys==='pos'?0:(3**L-1)/2;
+// The network: every token holds rows of one-hot names; real softmax, then rounding by ReLUs.
+const relu=x=>Math.max(x,0), clip=y=>relu(2*y-.5)-relu(2*y-1.5);
+const attend=(Q,K,vals,n)=>{const beta=Math.log(3*n),out=vals.map(()=>[]);
+ for(let i=0;i<n;i++){const w=[];let Z=0;for(let j=0;j<n;j++){let d=0;for(let s=0;s<n;s++)d+=Q[i][s]*K[j][s];w[j]=Math.exp(beta*d);Z+=w[j]}
+  vals.forEach((V,v)=>{const y=Array(n).fill(0);for(let j=0;j<n;j++)for(let s=0;s<n;s++)y[s]+=w[j]/Z*V[j][s];out[v][i]=y.map(clip)})}
+ return out};
+const digits=(k,L,keys)=>{let r=k-1;const d=[];for(let l=0;l<L;l++){if(keys==='pos'){d.push(r&1);r>>=1}else{let m=r%3;r=Math.floor(r/3);if(m===2){m=-1;r++}d.push(m)}}return d};
+const run=(sigma,L,k,keys)=>{const n=sigma.length,hot=f=>[...Array(n).keys()].map(i=>{const v=Array(n).fill(0);v[f(i)]=1;return v});
+ const pos=hot(i=>i);let p=hot(i=>sigma[i]),q=pos,t=hot(i=>sigma[i]);
+ for(const d of digits(Math.min(k,reach(L,keys)),L,keys)){
+  if(keys==='pos'){const[P,T]=attend(p,pos,[p,t],n);p=P;if(d)t=T}
+  else{const[P,T]=attend(p,q,[p,t],n),[Q,U]=attend(q,p,[q,t],n);p=P;q=Q;t=d>0?T:d<0?U:t}}
+ return t.map(r=>r.indexOf(Math.max(...r)))};
+const list=(s,marks)=>s.map((x,i)=>marks.includes(i)?`<mark>${i}→${x}</mark>`:`${i}→${x}`).join('  ');
+const draw=()=>{
+ const minN=S.keys==='pos'?S.k+2:2*S.k;$('n').min=Math.max(6,minN);if(S.n<minN)S.n=minN;
+ for(const x of['L','k','n']){$(x).value=S[x];$(x+'o').textContent=S[x]}
+ for(const g of['keys','kind'])for(const b of $(g).querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===S[g]);
+ const s=makeSigma(),n=S.n,R=reach(S.L,S.keys),ok=S.k<=R;
+ const out=run(s,S.L,S.k,S.keys),right=out.filter((x,i)=>x===power(s,S.k,i)).length;
+ // ring: offsets t around token i
+ const c=270,rad=236,at=(t,r)=>{const a=2*Math.PI*t/n-Math.PI/2;return[c+r*Math.cos(a),c+r*Math.sin(a)]};
+ let h='';for(let l=S.L;l>=0;l--){const lo=-back(l,S.keys),hi=reach(l,S.keys),r=92+l*36;
+  if(hi-lo+1>=n)h+=`<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#fff" stroke-opacity="${.95-.17*(S.L-l)}" stroke-width="22"/>`;
+  else{const[x0,y0]=at(lo-.35,r),[x1,y1]=at(hi+.35,r),big=(hi-lo+.7)/n>.5?1:0;h+=`<path d="M${x0} ${y0}A${r} ${r} 0 ${big} 1 ${x1} ${y1}" fill="none" stroke="#fff" stroke-opacity="${.95-.17*(S.L-l)}" stroke-width="22"/>`}
+  const[tx,ty]=at((lo+hi)/2,r);h+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" style="fill:#1a289c">${l?'L'+l:'in'}</text>`}
+ const lo=-back(S.L,S.keys);for(let t=0;t<n;t++){const known=t<=R||t-n>=lo,[x,y]=at(t,rad),hit=t===S.k%n;h+=`<circle cx="${x}" cy="${y}" r="${hit?11:n>40?4:6}" fill="${hit?'#ff6a3d':known?'#fff':'none'}" stroke="#fff" stroke-width="${hit?2.5:1.5}"/>`}
+ const lab=(t,s)=>{const[x,y]=at(t,rad-32);h+=`<text x="${x}" y="${y+4}" text-anchor="middle">${s}</text>`};
+ lab(0,'i');if(S.k%n)lab(S.k%n,'σ^'+S.k);
+ h+=`<text x="${c}" y="${c-4}" text-anchor="middle">names known</text><text x="${c}" y="${c+14}" text-anchor="middle">to token i</text>`;
+ $('ring').innerHTML=h;
+ $('verdict').innerHTML=`<b class="big">${right} of ${n} answers right</b><p>${ok?`σ<sup>${S.k}</sup> is inside the window after ${S.L} layer${S.L>1?'s':''} (${lo} to ${R}). This is a real softmax network running in your browser.`:`σ<sup>${S.k}</sup> is outside the window (${lo} to ${R}), so no symmetric network gets it right for every σ. The one running here outputs σ<sup>${R}</sup>.`}</p>`;
+ // indistinguishable pair on a cycle
+ const kk=ok?R+1:S.k,nn=Math.max(n,S.keys==='pos'?kk+2:2*kk),sv={...S};S.n=nn;S.kind='cycle';const a=makeSigma();Object.assign(S,sv);
+ const i=0,u=power(a,kk,i),v=a[u],g=x=>x===u?v:x===v?u:x,b=[];a.forEach((y,x)=>b[g(x)]=g(y));
+ const oa=run(a,S.L,kk,S.keys)[i],ob=run(b,S.L,kk,S.keys)[i],diff=a.map((y,x)=>y!==b[x]?x:-1).filter(x=>x>=0);
+ $('pt').textContent=`Why no wider symmetric network does σ^${kk} in ${S.L} layer${S.L>1?'s':''}`;
+ $('pairtext').innerHTML=`<p>These two single cycles of ${nn} items differ only at the marked places. After ${S.L} layer${S.L>1?'s':''}, token ${i} is in exactly the same state in both, in every network that meets the assumptions below. The right answers for σ<sup>${kk}</sup>(${i}) are ${u} and ${v}, so every network in the class is wrong on at least one.</p>`;
+ $('pair').innerHTML=[[a,u,oa],[b,v,ob]].map(([p,want,got],x)=>`<div><h3>σ${x?'′':''}: right answer ${want}</h3><p class="soft">The network above says ${got}.</p>${list(p,diff)}</div>`).join('');
+};
+for(const x of['L','k','n'])$(x).addEventListener('input',e=>{S[x]=+e.target.value;draw()});
+for(const g of['keys','kind'])for(const b of $(g).querySelectorAll('[data-v]'))b.addEventListener('click',()=>{S[g]=b.dataset.v;draw()});
+$('again').addEventListener('click',()=>{S.seed++;draw()});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);const start=d=>{Object.assign(S,d||{});draw()};hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
